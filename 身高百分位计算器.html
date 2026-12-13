@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中国3-18岁年龄别身高百分位计算器｜生长曲线图</title>
+<meta name="description" content="依据中国儿童生长参考（Zong & Li, 2013）LMS 参数，计算 3-18 岁儿童年龄别身高的 Z 值、百分位，并绘制第3、15、50、85、97百分位生长曲线。">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --teal:#0f766e; --teal-dark:#115e59; --teal-soft:#e6f4f1;
+    --ink:#1f2937; --muted:#6b7280; --line:#e3e8ec; --bg:#f5f7f8;
+    --red:#dc2626; --amber:#b45309;
+  }
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.65; font-size:15px;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    position:sticky; top:0; z-index:20;
+    background:rgba(255,255,255,.94); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .bar{max-width:1080px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px}
+  .mark{width:34px;height:34px;border-radius:10px;background:var(--teal);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .mark svg{width:20px;height:20px;display:block}
+  .bar h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.2px}
+  .bar p{margin:0;font-size:12px;color:var(--muted)}
+  main{max-width:1080px;margin:0 auto;padding:22px 20px 10px}
+  .hero{margin:4px 0 18px}
+  .hero h2{font-size:23px;line-height:1.35;margin:0 0 6px;font-weight:700;letter-spacing:.2px}
+  .hero p{margin:0;color:var(--muted);font-size:14px}
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card-pad{padding:18px}
+  .card h3{margin:0 0 14px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3 .tag{font-size:11px;font-weight:500;color:var(--teal);background:var(--teal-soft);padding:2px 8px;border-radius:999px}
+  label{display:block;font-size:13px;font-weight:500;color:#374151;margin:0 0 6px}
+  .field{margin-bottom:14px}
+  input[type="date"],input[type="number"],select{
+    width:100%;border:1px solid #d6dde2;background:#fff;border-radius:9px;
+    padding:9px 11px;font-size:14px;color:var(--ink);outline:none;transition:border .15s,box-shadow .15s;
+    font-family:inherit;
+  }
+  input[type="date"]:focus,input[type="number"]:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:#eef1f3;border-radius:10px;padding:3px;gap:3px}
+  .seg button{
+    border:0;background:transparent;padding:8px 0;border-radius:8px;font-size:14px;
+    color:#4b5563;cursor:pointer;font-family:inherit;font-weight:500;transition:.15s;
+  }
+  .seg button.on{background:#fff;color:var(--teal-dark);box-shadow:0 1px 3px rgba(16,24,40,.12);font-weight:600}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .height-row{display:flex;gap:8px}
+  .height-row input{flex:1;min-width:0}
+  .height-row select{width:88px;flex:0 0 auto}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .btn{
+    width:100%;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;
+    background:var(--teal);color:#fff;cursor:pointer;font-family:inherit;transition:.15s;
+  }
+  .btn:hover{background:var(--teal-dark)}
+  .btn.ghost{background:#fff;color:var(--teal-dark);border:1px solid var(--line);font-weight:500;font-size:13px;padding:8px 12px;width:auto}
+  .err{display:none;margin-top:10px;font-size:13px;color:var(--red);background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 10px}
+  .err.on{display:block}
+  /* 结果 */
+  .result-empty{color:var(--muted);font-size:14px;padding:26px 4px;text-align:center}
+  .pct-top{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+  .pct-num{font-size:44px;font-weight:700;line-height:1;color:var(--teal-dark);letter-spacing:-1px}
+  .pct-unit{font-size:14px;color:var(--muted);padding-bottom:4px}
+  .badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--teal-soft);color:var(--teal-dark);font-weight:500}
+  .badge.warn{background:#fff7ed;color:var(--amber)}
+  .badge.low{background:#fef2f2;color:var(--red)}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .stat{background:#f8fafb;border:1px solid #eef1f3;border-radius:10px;padding:10px 12px}
+  .stat .k{font-size:12px;color:var(--muted);margin-bottom:2px}
+  .stat .v{font-size:17px;font-weight:600}
+  .interpret{margin-top:14px;font-size:13.5px;color:#374151;background:#f8fafb;border-left:3px solid var(--teal);padding:9px 12px;border-radius:0 8px 8px 0}
+  .ref-mini{margin-top:14px;font-size:12.5px;color:var(--muted)}
+  .ref-mini table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12.5px}
+  .ref-mini th,.ref-mini td{padding:6px 4px;text-align:center;border-bottom:1px solid #eef1f3}
+  .ref-mini th{color:#4b5563;font-weight:500;background:#f8fafb}
+  /* 图表 */
+  .chart-card{margin-top:18px}
+  .chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .chart-head h3{margin:0}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding-top:2px}
+  .legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+  .legend .dot{width:8px;height:8px;border-radius:50%;background:#111827;display:inline-block;margin-right:5px;vertical-align:middle}
+  #chartWrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .swipe-hint{display:none;font-size:11.5px;color:#9ca3af;margin-top:6px;text-align:right}
+  #chart{width:100%;height:auto;display:block}
+  /* 说明区 */
+  .info{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .info .card{height:100%}
+  .info h3{font-size:15px;margin:0 0 10px}
+  .info p{margin:0 0 10px;font-size:13.5px;color:#4b5563}
+  .info p:last-child{margin-bottom:0}
+  .faq dt{font-weight:600;font-size:13.5px;margin-top:12px}
+  .faq dt:first-child{margin-top:0}
+  .faq dd{margin:4px 0 0;font-size:13.5px;color:#4b5563}
+  .cite{font-size:12.5px;color:var(--muted);word-break:break-all}
+  .cite a{color:var(--teal);text-decoration:none}
+  footer{max-width:1080px;margin:0 auto;padding:18px 20px 34px;color:var(--muted);font-size:12px}
+  footer .disc{background:#fff8f1;border:1px solid #fde3c4;color:#8a5a1a;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12.5px}
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .info{grid-template-columns:1fr}
+    .pct-num{font-size:38px}
+    #chart{min-width:640px}
+    .swipe-hint{display:block}
+    .stat .v{font-size:15px}
+  }
+  @media print{
+    header,.btn,.seg,#formCard{display:none!important}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">
+        <path d="M4 20V10M10 20V5M16 20v-7M22 20V8"/>
+      </svg>
+    </div>
+    <div>
+      <h1>儿童身高百分位计算器</h1>
+      <p>中国 3–18 岁年龄别身高参考 · 生长曲线</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h2>中国 3–18 岁年龄别身高百分位计算器</h2>
+    <p>输入出生日期、测量日期与站立身高，即可得到 Z 值、百分位及在生长曲线上的位置。</p>
+  </div>
+
+  <div class="grid">
+    <!-- ===== 输入表单 ===== -->
+    <section class="card card-pad" id="formCard">
+      <h3>测量信息 <span class="tag">站立身高</span></h3>
+
+      <div class="field">
+        <label>性别</label>
+        <div class="seg" id="sexSeg">
+          <button type="button" data-sex="boy" class="on">男孩</button>
+          <button type="button" data-sex="girl">女孩</button>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="birth">出生日期</label>
+          <input type="date" id="birth">
+        </div>
+        <div class="field">
+          <label for="measure">测量日期</label>
+          <input type="date" id="measure">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="height">身高</label>
+        <div class="height-row">
+          <input type="number" id="height" step="0.1" min="40" max="250" placeholder="例如 120.0">
+          <select id="unit" aria-label="身高单位">
+            <option value="cm">厘米</option>
+            <option value="in">英寸</option>
+          </select>
+        </div>
+        <div class="hint">适用于 3–18 岁；3 岁以下请使用身长（仰卧测量）参考。</div>
+      </div>
+
+      <button class="btn" id="calcBtn" type="button">计算百分位与曲线</button>
+      <div class="err" id="errBox" role="alert"></div>
+    </section>
+
+    <!-- ===== 结果 ===== -->
+    <section class="card card-pad" id="resultCard" aria-live="polite">
+      <h3>计算结果</h3>
+      <div id="resultBody">
+        <div class="result-empty">填写左侧信息后点击「计算」，这里会显示 Z 值、百分位与同龄参考值。</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== 生长曲线 ===== -->
+  <section class="card card-pad chart-card">
+    <div class="chart-head">
+      <h3 id="chartTitle">年龄别身高百分位曲线（男孩，3–18 岁）</h3>
+      <div class="legend">
+        <span><i style="background:#f87171"></i>第3</span>
+        <span><i style="background:#fbbf24"></i>第15</span>
+        <span><i style="background:#0f766e"></i>第50</span>
+        <span><i style="background:#60a5fa"></i>第85</span>
+        <span><i style="background:#a78bfa"></i>第97</span>
+        <span><b class="dot"></b>本次测量</span>
+      </div>
+    </div>
+    <div id="chartWrap">
+      <svg id="chart" viewBox="0 0 880 420" role="img" aria-label="中国儿童年龄别身高百分位曲线"></svg>
+    </div>
+    <div class="swipe-hint">可左右滑动查看完整曲线</div>
+  </section>
+
+  <!-- ===== 说明 ===== -->
+  <div class="info">
+    <section class="card card-pad">
+      <h3>百分位怎么读</h3>
+      <p>百分位表示在同年龄、同性别儿童中的相对位置。例如第 80 百分位，意味着一组 100 名同龄儿童中，约有 80 名低于该身高、20 名高于该身高。</p>
+      <p>第 50 百分位是同年龄同性别儿童身高的中位数：一半低于、一半高于此值。高于或低于第 50 百分位并不等于「高」或「矮」，需结合生长速度、遗传靶身高与既往曲线综合判断。</p>
+      <p>本工具采用 LMS 法（Cole 法）由身高校正 Z 值，再换算百分位；参考值为中国城市儿童生长参考（Zong &amp; Li, 2013），与中国临床常用生长曲线一致。</p>
+      <h3 style="margin-top:16px">计算示例</h3>
+      <p>一名 10 岁男孩（120 月龄）身高 140.2 cm，约处于第 50 百分位——中国男孩 120 月龄的中位身高即 140.2 cm。</p>
+    </section>
+
+    <section class="card card-pad">
+      <h3>常见问题</h3>
+      <dl class="faq">
+        <dt>为什么从 3 岁开始？</dt>
+        <dd>站立身高与仰卧身长的测量方式不同，站立身高通常比仰卧身长短约 0.5–1 cm。3 岁以下儿童请使用身长年龄参考。</dd>
+        <dt>什么时候从身长测量转为身高测量？</dt>
+        <dd>通常在 2–3 岁之间转换：2–3 岁以下仰卧测量身长，较大儿童站立测量身高。测量时应脱鞋、足跟并拢、枕部与骶部贴立柱、双眼平视。</dd>
+        <dt>百分位低就一定有问题吗？</dt>
+        <dd>不一定。单次测量落在第 3 百分位以下或第 97 百分位以上需要关注，但更重要的是生长曲线的走势（是否跨越多条主要百分位线）以及身高速度。建议由儿科/儿童保健医生结合骨龄、父母身高与青春期发育评估。</dd>
+        <dt>Z 值与百分位的关系？</dt>
+        <dd>Z 值是偏离同龄中位数的标准差倍数。正态近似下 Z=-2 约对应第 2.3 百分位，Z=+2 约对应第 97.7 百分位；本工具用 LMS 参数直接换算，避免简单正态近似带来的偏差。</dd>
+      </dl>
+    </section>
+  </div>
+
+  <footer>
+    <div class="disc">本工具为教育与辅助参考工具，不构成医疗建议、诊断或治疗依据。任何生长异常请咨询儿科或儿童保健专业医生。</div>
+    <div class="cite">参考：Zong X-N, Li H. Construction of a New Growth References for China Based on Urban Chinese Children: Comparison with the WHO Growth Standards. <em>PLoS ONE</em> 2013;8(3):e59569. <a href="https://doi.org/10.1371/journal.pone.0059569" target="_blank" rel="noopener">doi:10.1371/journal.pone.0059569</a></div>
+  </footer>
+</main>
+
+<script>
+/* ===== 数据：LMS 参数（月龄, L, M, S），3–18 岁 ===== */
+const LMS = {
+  boy: [[36,0.45,96.8,0.0397],[42,0.46,100.6,0.0388],[48,0.46,104.1,0.0385],[54,0.47,107.7,0.0387],[60,0.47,111.3,0.039],[66,0.49,114.7,0.0391],[72,0.5,117.7,0.0396],[78,0.51,120.7,0.0402],[84,0.53,124.0,0.0409],[90,0.55,127.1,0.0414],[96,0.57,130.0,0.042],[102,0.59,132.7,0.0426],[108,0.62,135.4,0.0431],[114,0.64,137.9,0.0437],[120,0.67,140.2,0.0442],[126,0.7,142.6,0.045],[132,0.73,145.3,0.046],[138,0.78,148.4,0.0473],[144,0.83,151.9,0.0488],[150,0.88,155.6,0.0496],[156,0.94,159.5,0.0487],[162,0.99,163.0,0.0464],[168,1.03,165.9,0.0433],[174,1.06,168.2,0.0405],[180,1.09,169.8,0.0384],[186,1.1,171.0,0.0369],[192,1.11,171.6,0.0362],[198,1.12,172.1,0.0356],[204,1.12,172.3,0.0353],[210,1.13,172.5,0.035],[216,1.13,172.7,0.0349]],
+  girl: [[36,0.31,95.6,0.0397],[42,0.33,99.4,0.0385],[48,0.36,103.1,0.0382],[54,0.39,106.7,0.0386],[60,0.42,110.2,0.0387],[66,0.45,113.5,0.0389],[72,0.48,116.6,0.0394],[78,0.52,119.4,0.04],[84,0.55,122.5,0.0407],[90,0.59,125.6,0.0413],[96,0.63,128.5,0.0418],[102,0.67,131.3,0.0424],[108,0.71,134.1,0.0432],[114,0.76,137.0,0.0442],[120,0.81,140.1,0.045],[126,0.86,143.3,0.0454],[132,0.91,146.6,0.0452],[138,0.96,149.7,0.0442],[144,1.0,152.4,0.0424],[150,1.03,154.6,0.0403],[156,1.06,156.3,0.0385],[162,1.08,157.6,0.0369],[168,1.09,158.6,0.0357],[174,1.1,159.4,0.0349],[180,1.11,159.8,0.0343],[186,1.11,160.1,0.034],[192,1.11,160.1,0.034],[198,1.11,160.2,0.0339],[204,1.12,160.3,0.0337],[210,1.12,160.5,0.0336],[216,1.12,160.6,0.0335]]
+};
+
+const PCT = [
+  {p:3,  label:"第3",  color:"#f87171"},
+  {p:15, label:"第15", color:"#fbbf24"},
+  {p:50, label:"第50", color:"#0f766e"},
+  {p:85, label:"第85", color:"#60a5fa"},
+  {p:97, label:"第97", color:"#a78bfa"}
+];
+
+/* 标准正态分位数（用于由百分位反推 Z，仅在参考表展示时不需要；保留精度） */
+function normCdf(z){
+  // Abramowitz-Stegun 7.1.26 erf 近似
+  const t = 1/(1+0.2316419*Math.abs(z));
+  const d = 0.3989423*Math.exp(-z*z/2);
+  let p = d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+  return z >= 0 ? 1-p : p;
+}
+
+function lmsAt(sex, month){
+  const arr = LMS[sex];
+  const m = Math.min(arr[arr.length-1][0], Math.max(arr[0][0], month));
+  let lo = 0, hi = arr.length-1;
+  while (hi - lo > 1){
+    const mid = (lo+hi)>>1;
+    if (arr[mid][0] <= m) lo = mid; else hi = mid;
+  }
+  const a = arr[lo], b = arr[hi];
+  if (a[0] === m) return {L:a[1], M:a[2], S:a[3]};
+  const w = (m - a[0]) / (b[0] - a[0]);
+  return {L:a[1]+w*(b[1]-a[1]), M:a[2]+w*(b[2]-a[2]), S:a[3]+w*(b[3]-a[3])};
+}
+
+function zFromHeight(sex, month, x){
+  const {L,M,S} = lmsAt(sex, month);
+  return L === 0 ? Math.log(x/M)/S : (Math.pow(x/M, L) - 1) / (L*S);
+}
+
+function heightFromZ(sex, month, z){
+  const {L,M,S} = lmsAt(sex, month);
+  return L === 0 ? M*Math.exp(S*z) : M*Math.pow(1 + L*S*z, 1/L);
+}
+
+/* ===== 状态 ===== */
+const state = {sex:"boy", birth:"", measure:"", height:"", unit:"cm", result:null};
+
+const el = id => document.getElementById(id);
+const sexSeg = el("sexSeg"), birthEl = el("birth"), measureEl = el("measure"),
+      heightEl = el("height"), unitEl = el("unit"), errBox = el("errBox"),
+      resultBody = el("resultBody"), chartTitle = el("chartTitle"), chart = el("chart");
+
+/* 测量日期默认今天 */
+const today = new Date();
+const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+measureEl.value = fmt(today);
+measureEl.max = fmt(today);
+
+/* ===== 交互 ===== */
+sexSeg.addEventListener("click", e => {
+  const b = e.target.closest("button[data-sex]");
+  if (!b) return;
+  [...sexSeg.children].forEach(x => x.classList.toggle("on", x === b));
+  state.sex = b.dataset.sex;
+  drawChart();
+  if (state.result) renderResult(state.result);
+});
+
+unitEl.addEventListener("change", () => {
+  const u = unitEl.value;
+  const v = parseFloat(heightEl.value);
+  if (!isNaN(v) && state.unit !== u){
+    if (u === "in") heightEl.value = (v/2.54).toFixed(1);
+    else heightEl.value = (v*2.54).toFixed(1);
+  }
+  state.unit = u;
+  heightEl.placeholder = u === "cm" ? "例如 120.0" : "例如 47.2";
+});
+
+el("calcBtn").addEventListener("click", calculate);
+heightEl.addEventListener("keydown", e => { if (e.key === "Enter") calculate(); });
+[birthEl, measureEl, heightEl].forEach(n => n.addEventListener("input", () => errBox.classList.remove("on")));
+
+function showErr(msg){ errBox.textContent = msg; errBox.classList.add("on"); }
+
+/* 精确月龄（日历法 + 日差折算） */
+function ageInMonths(birth, measure){
+  let y = measure.getFullYear() - birth.getFullYear();
+  let m = measure.getMonth() - birth.getMonth();
+  let d = measure.getDate() - birth.getDate();
+  let months = y*12 + m + d/30.4375;
+  return months;
+}
+
+function ageLabel(months){
+  const total = Math.max(0, months);
+  let y = Math.floor(total/12);
+  let m = Math.floor(total - y*12);
+  if (m === 12){ y++; m = 0; }
+  return {y, m, text: `${y}岁${m}个月`};
+}
+
+function pctLabel(p){
+  if (p < 0.1) return "＜第0.1百分位";
+  if (p > 99.9) return "＞第99.9百分位";
+  if (p < 1) return "第"+p.toFixed(1)+"百分位";
+  return "第"+Math.round(p)+"百分位";
+}
+
+function interpretation(p){
+  if (Math.abs(p-50) < 0.6) return {text:"位于同龄中位数附近（约第50百分位），处于正常范围。", cls:""};
+  if (p < 3)  return {text:"低于第3百分位，属于明显低于同龄水平，建议儿科/儿童保健评估（结合生长速度与既往曲线）。", cls:"low"};
+  if (p < 15) return {text:"位于第3至第15百分位之间，低于同龄平均水平，建议关注生长趋势。", cls:"warn"};
+  if (p < 50) return {text:"位于第15至第50百分位之间，处于正常范围的下半段。", cls:""};
+  if (p < 85) return {text:"位于第50至第85百分位之间，处于正常范围。", cls:""};
+  if (p < 97) return {text:"位于第85至第97百分位之间，高于同龄平均水平，处于正常范围。", cls:""};
+  return {text:"高于第97百分位，建议关注生长速度、骨龄与青春期发育情况。", cls:"warn"};
+}
+
+/* ===== 计算 ===== */
+function calculate(){
+  errBox.classList.remove("on");
+
+  if (!birthEl.value){ showErr("请填写出生日期。"); return; }
+  if (!measureEl.value){ showErr("请填写测量日期。"); return; }
+  const birth = new Date(birthEl.value + "T00:00:00");
+  const measure = new Date(measureEl.value + "T00:00:00");
+  if (isNaN(birth) || isNaN(measure)){ showErr("日期格式不正确。"); return; }
+  if (measure < birth){ showErr("测量日期不能早于出生日期。"); return; }
+
+  let h = parseFloat(heightEl.value);
+  if (isNaN(h) || h <= 0){ showErr("请填写有效的身高数值。"); return; }
+  const cm = unitEl.value === "in" ? h*2.54 : h;
+
+  const months = ageInMonths(birth, measure);
+  if (months < 35.5 || months > 217){
+    showErr("本计算器适用于 3–18 岁（36–216 月龄），当前月龄为 " + months.toFixed(1) + " 个月。3 岁以下请使用身长年龄参考。");
+    return;
+  }
+  if (cm < 70 || cm > 220){ showErr("身高数值超出 3–18 岁的合理范围（70–220 cm），请核对单位与数值。"); return; }
+
+  const z = zFromHeight(state.sex, months, cm);
+  const p = normCdf(z)*100;
+  state.result = {months, cm, z, p, age: ageLabel(months)};
+  renderResult(state.result);
+  drawChart();
+  resultBody.parentElement.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+
+function renderResult(r){
+  const {months, cm, z, p, age} = r;
+  const it = interpretation(p);
+  const lms = lmsAt(state.sex, months);
+  const refs = PCT.map(o => ({p:o.p, h:heightFromZ(state.sex, months, invNorm(o.p/100))}));
+
+  let rows = refs.map(o =>
+    `<td${o.p===50?' style="font-weight:600;color:#0f766e"':''}>${o.h.toFixed(1)}</td>`
+  ).join("");
+
+  resultBody.innerHTML = `
+    <div class="pct-top">
+      <span class="pct-num">${p>=1 && p<=99 ? Math.round(p) : (p<0.1 ? "&lt;0.1" : p>99.9 ? "&gt;99.9" : p.toFixed(1))}</span>
+      <span class="pct-unit">百分位</span>
+    </div>
+    <div style="margin-top:8px"><span class="badge ${it.cls}">${it.text.split("，")[0]}</span></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="k">年龄</div><div class="v">${age.text}</div></div>
+      <div class="stat"><div class="k">身高</div><div class="v">${cm.toFixed(1)} cm</div></div>
+      <div class="stat"><div class="k">Z 值</div><div class="v">${(z>=0?"+":"")+z.toFixed(2)}</div></div>
+    </div>
+    <div class="interpret">${it.text}${it.cls==="low"?' <strong>建议进一步评估。</strong>':''}</div>
+    <div class="ref-mini">
+      <div>同年龄参考值（${age.y}岁${age.m}个月，${state.sex==="boy"?"男孩":"女孩"}，单位 cm）</div>
+      <table>
+        <thead><tr>${PCT.map(o=>`<th>第${o.p}</th>`).join("")}</tr></thead>
+        <tbody><tr>${rows}</tr></tbody>
+      </table>
+    </div>
+    <div class="ref-mini">精确百分位：${p.toFixed(2)}%；中位身高（P50）${lms.M.toFixed(1)} cm。</div>
+  `;
+  chartTitle.textContent = `年龄别身高百分位曲线（${state.sex==="boy"?"男孩":"女孩"}，3–18 岁）`;
+}
+
+/* 标准正态分布反函数（Acklam 近似） */
+function invNorm(p){
+  if (p<=0) return -8; if (p>=1) return 8;
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl=0.02425, ph=1-pl;
+  let q,r;
+  if (p<pl){ q=Math.sqrt(-2*Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p>ph){ q=Math.sqrt(-2*Math.log(1-p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  q=p-0.5; r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+
+/* ===== 绘图 ===== */
+const CH = {W:880, H:420, ml:56, mr:22, mt:18, mb:42, x0:36, x1:216, y0:70, y1:200};
+
+function px(m){ return CH.ml + (m-CH.x0)/(CH.x1-CH.x0)*(CH.W-CH.ml-CH.mr); }
+function py(h){ return CH.mt + (CH.y1-h)/(CH.y1-CH.y0)*(CH.H-CH.mt-CH.mb); }
+
+function drawChart(){
+  const sx = state.sex;
+  const S = [];
+  S.push(`<rect x="0" y="0" width="${CH.W}" height="${CH.H}" fill="#fff"/>`);
+
+  // 网格与刻度
+  for (let h=80; h<=200; h+=20){
+    S.push(`<line x1="${px(CH.x0)}" y1="${py(h)}" x2="${px(CH.x1)}" y2="${py(h)}" stroke="#eef1f3" stroke-width="1"/>`);
+    S.push(`<text x="${CH.ml-10}" y="${py(h)+4}" text-anchor="end" font-size="11" fill="#9ca3af">${h}</text>`);
+  }
+  for (let m=36; m<=216; m+=12){
+    S.push(`<line x1="${px(m)}" y1="${py(CH.y1)}" x2="${px(m)}" y2="${py(CH.y0)}" stroke="#f4f6f7" stroke-width="1"/>`);
+    S.push(`<text x="${px(m)}" y="${CH.H-CH.mb+18}" text-anchor="middle" font-size="11" fill="#9ca3af">${m/12}</text>`);
+  }
+  S.push(`<text x="${CH.W-CH.mr}" y="${CH.H-6}" text-anchor="end" font-size="11" fill="#9ca3af">年龄（岁）</text>`);
+  S.push(`<text x="14" y="${(py(CH.y0)+py(CH.y1))/2}" font-size="11" fill="#9ca3af" text-anchor="middle" transform="rotate(-90 14 ${(py(CH.y0)+py(CH.y1))/2})">身高 (cm)</text>`);
+  S.push(`<line x1="${px(CH.x0)}" y1="${py(CH.y0)}" x2="${px(CH.x1)}" y2="${py(CH.y0)}" stroke="#d6dde2"/>`);
+  S.push(`<line x1="${px(CH.x0)}" y1="${py(CH.y0)}" x2="${px(CH.x0)}" y2="${py(CH.y1)}" stroke="#d6dde2"/>`);
+
+  // 曲线
+  PCT.forEach(o => {
+    const z = invNorm(o.p/100);
+    let d = "";
+    for (let m=CH.x0; m<=CH.x1; m+=1){
+      const h = heightFromZ(sx, m, z);
+      d += (m===CH.x0 ? "M" : "L") + px(m).toFixed(2) + " " + py(h).toFixed(2);
+    }
+    S.push(`<path d="${d}" fill="none" stroke="${o.color}" stroke-width="${o.p===50?2.6:1.6}" stroke-linecap="round"/>`);
+    // 曲线末端标签
+    const hEnd = heightFromZ(sx, CH.x1, z);
+    S.push(`<text x="${px(CH.x1)+2}" y="${py(hEnd)+3}" font-size="9.5" fill="${o.color}">${o.p}</text>`);
+  });
+
+  // 本次测量点
+  if (state.result){
+    const r = state.result;
+    if (r.months>=CH.x0 && r.months<=CH.x1 && r.cm>=CH.y0 && r.cm<=CH.y1){
+      const x = px(r.months), y = py(r.cm);
+      S.push(`<line x1="${x}" y1="${y}" x2="${x}" y2="${py(CH.y0)}" stroke="#111827" stroke-width="1" stroke-dasharray="3 3" opacity=".35"/>`);
+      S.push(`<circle cx="${x}" cy="${y}" r="7" fill="#111827" opacity=".12"/>`);
+      S.push(`<circle cx="${x}" cy="${y}" r="4.2" fill="#111827" stroke="#fff" stroke-width="2"/>`);
+      const tx = Math.min(x+10, CH.W-CH.mr-120);
+      S.push(`<text x="${tx}" y="${y-10}" font-size="11.5" fill="#111827" font-weight="600">${r.cm.toFixed(1)} cm · ${pctLabel(r.p)}</text>`);
+    }
+  }
+  chart.innerHTML = S.join("");
+}
+
+/* 初始化 */
+drawChart();
+</script>
+</body>
+</html>
