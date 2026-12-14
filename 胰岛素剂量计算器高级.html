@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>胰岛素剂量计算器 · 基础-餐时方案</title>
+<style>
+  :root{
+    --bg:#f4f7fa; --card:#ffffff; --ink:#12212e; --ink2:#5a6b7c; --line:#e2e9f0;
+    --brand:#0f7c8c; --brand-d:#0b5f6c; --brand-l:#e6f4f6;
+    --warn:#b3541e; --warn-bg:#fdf1e7; --danger:#b3261e; --danger-bg:#fdecea;
+    --ok:#1c7a4a; --ok-bg:#e8f5ee;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:15px; line-height:1.65; -webkit-font-smoothing:antialiased;
+  }
+  header{
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(135deg,#0f7c8c 0%,#146c8a 60%,#155e83 100%);
+    color:#fff; padding:14px 22px; box-shadow:0 2px 14px rgba(12,60,80,.18);
+  }
+  .head-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .logo{
+    width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.16);
+    display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 auto;
+  }
+  h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.3px;}
+  .sub{font-size:12px;opacity:.85;margin-top:1px;}
+  .tabs{margin-left:auto;display:flex;gap:6px;}
+  .tabs button{
+    background:rgba(255,255,255,.14);color:#fff;border:0;padding:7px 14px;border-radius:9px;
+    font-size:13px;cursor:pointer;font-family:inherit;transition:.2s;
+  }
+  .tabs button:hover{background:rgba(255,255,255,.26);}
+  .tabs button.on{background:#fff;color:var(--brand-d);font-weight:700;}
+
+  main{max-width:1180px;margin:0 auto;padding:20px 18px 60px;}
+  .layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;align-items:start;}
+  @media(max-width:920px){.layout{grid-template-columns:1fr;}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(16,40,60,.04);}
+  .card h2{font-size:14px;margin:0 0 14px;color:var(--brand-d);display:flex;align-items:center;gap:8px;font-weight:700;}
+  .card h2 .n{width:20px;height:20px;border-radius:6px;background:var(--brand-l);color:var(--brand-d);font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto;}
+  .card h2 .tag{margin-left:auto;font-size:11px;font-weight:400;color:var(--ink2);}
+
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row.three{grid-template-columns:1fr 1fr 1fr;}
+  @media(max-width:560px){.row,.row.three{grid-template-columns:1fr;}}
+  .field{margin-bottom:12px;}
+  .field:last-child{margin-bottom:0;}
+  label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:5px;font-weight:500;}
+  label b{color:var(--ink);font-weight:600;}
+  .hint{font-size:11px;color:#8496a6;margin-top:4px;line-height:1.5;}
+  input[type=number],select{
+    width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;
+    font-size:14.5px;font-family:inherit;color:var(--ink);background:#fbfdfe;transition:.15s;
+  }
+  input[type=number]:focus,select:focus{outline:0;border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(15,124,140,.1);}
+  input.bad{border-color:var(--danger);background:#fff8f7;}
+  .unitbox{position:relative;}
+  .unitbox .u{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:11.5px;color:#9aabba;pointer-events:none;}
+  .unitbox input{padding-right:52px;}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;}
+  .chips button{
+    flex:1;min-width:64px;padding:7px 6px;border:1px solid var(--line);background:#fbfdfe;border-radius:9px;
+    font-size:12.5px;font-family:inherit;color:var(--ink2);cursor:pointer;transition:.15s;
+  }
+  .chips button:hover{border-color:#b8d3d8;}
+  .chips button.on{background:var(--brand-l);border-color:var(--brand);color:var(--brand-d);font-weight:700;}
+
+  .actions{display:flex;gap:10px;margin-top:6px;}
+  .btn{
+    flex:1;padding:12px;border:0;border-radius:11px;font-size:15px;font-family:inherit;cursor:pointer;
+    font-weight:700;transition:.18s;
+  }
+  .btn.primary{background:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(15,124,140,.28);}
+  .btn.primary:hover{background:var(--brand-d);}
+  .btn.ghost{flex:0 0 90px;background:#eef3f7;color:var(--ink2);font-weight:500;}
+  .btn.ghost:hover{background:#e3ebf1;}
+
+  .result-empty{
+    border:1px dashed #cddbe6;border-radius:var(--radius);padding:38px 20px;text-align:center;
+    color:#93a5b4;font-size:13.5px;background:#fafcfd;
+  }
+  .result-empty .big{font-size:30px;margin-bottom:8px;opacity:.5;}
+
+  .headline{
+    background:linear-gradient(135deg,#0f7c8c,#15708f);color:#fff;border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:14px;box-shadow:0 6px 18px rgba(15,124,140,.22);
+  }
+  .headline .lab{font-size:12px;opacity:.88;}
+  .headline .val{font-size:34px;font-weight:800;line-height:1.15;letter-spacing:-.5px;}
+  .headline .val small{font-size:15px;font-weight:500;opacity:.9;margin-left:4px;}
+  .headline .meta{font-size:11.5px;opacity:.85;margin-top:6px;}
+
+  .rescard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;}
+  .rescard h3{font-size:13px;margin:0 0 10px;color:var(--brand-d);font-weight:700;}
+  .kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dashed #edf2f6;font-size:13.5px;}
+  .kv:last-child{border-bottom:0;}
+  .kv .k{color:var(--ink2);}
+  .kv .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .kv .v em{font-style:normal;font-size:11px;color:var(--ink2);font-weight:400;}
+  .kv.total{background:#f5fbfc;margin:6px -8px -4px;padding:10px 8px;border-radius:9px;border-bottom:0;}
+  .kv.total .v{color:var(--brand-d);font-size:17px;}
+
+  .three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .mini{background:#f7fafc;border-radius:10px;padding:9px 8px;text-align:center;}
+  .mini .t{font-size:11px;color:var(--ink2);}
+  .mini .n{font-size:18px;font-weight:800;color:var(--brand-d);font-variant-numeric:tabular-nums;}
+  .mini .n small{font-size:10px;font-weight:500;color:var(--ink2);}
+
+  .steps{font-size:12.5px;line-height:1.9;color:#3d4f60;font-variant-numeric:tabular-nums;}
+  .steps div{padding:2px 0;border-bottom:1px dotted #eef3f7;}
+  .steps div:last-child{border-bottom:0;}
+  .steps .op{color:var(--brand);font-weight:600;}
+
+  .msgs{list-style:none;padding:0;margin:0;font-size:12.5px;}
+  .msgs li{padding:9px 11px;border-radius:9px;margin-bottom:7px;display:flex;gap:8px;line-height:1.6;}
+  .msgs li:last-child{margin-bottom:0;}
+  .msgs li.w{background:var(--warn-bg);color:#8a4415;}
+  .msgs li.d{background:var(--danger-bg);color:#8c1d18;}
+  .msgs li.i{background:var(--ok-bg);color:#155f3b;}
+  .msgs li .ic{flex:0 0 auto;font-weight:800;}
+
+  .panel{display:none;}
+  .panel.on{display:block;}
+
+  .formula{font-size:12.5px;color:#3d4f60;}
+  .formula h3{font-size:13px;color:var(--brand-d);margin:16px 0 6px;}
+  .formula h3:first-child{margin-top:0;}
+  .formula p{margin:6px 0;}
+  .formula code{
+    display:block;background:#f2f7fa;border-left:3px solid var(--brand);border-radius:0 7px 7px 0;
+    padding:9px 12px;margin:7px 0;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;
+    color:#134b5c;overflow-x:auto;white-space:nowrap;
+  }
+  .formula table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12.5px;}
+  .formula th,.formula td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top;}
+  .formula th{background:#f5f9fb;font-weight:600;color:var(--brand-d);}
+  .formula .muted{color:#8496a6;font-size:11.5px;margin-top:10px;}
+  .ref{font-size:11.5px;color:#8496a6;margin-top:14px;line-height:1.8;}
+  .note{background:#fdf7e9;border-left:3px solid #d9a13b;padding:10px 13px;border-radius:0 8px 8px 0;font-size:12.5px;color:#7a5a17;margin:10px 0;}
+  .del{color:#8c1d18;}
+  .add{color:#155f3b;}
+
+  footer{max-width:1180px;margin:0 auto;padding:0 18px 40px;font-size:11.5px;color:#8496a6;line-height:1.8;}
+
+  @media print{
+    header,.tabs,.actions,.panel:not(#panel-calc),footer .no-print{display:none!important;}
+    body{background:#fff;}
+    .layout{grid-template-columns:1fr;}
+    .card{box-shadow:none;border-color:#ccc;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-in">
+    <div class="logo">💉</div>
+    <div>
+      <h1>胰岛素剂量计算器，制作:张永超医生</h1>
+      <div class="sub">基础-餐时方案 · 年龄适配 · 碳水计数 + 血糖校正</div>
+    </div>
+    <div class="tabs">
+      <button class="on" data-tab="calc">计算器</button>
+      <button data-tab="doc">公式与核对</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ===== 视图：计算器 ===== -->
+<div class="panel on" id="panel-calc">
+<div class="layout">
+
+  <!-- 左侧：输入 -->
+  <section>
+
+    <div class="card">
+      <h2><span class="n">1</span>基本信息<span class="tag">决定起始总量</span></h2>
+      <div class="row">
+        <div class="field">
+          <label for="age"><b>年龄</b>（岁）</label>
+          <div class="unitbox"><input type="number" id="age" min="0" max="100" step="1" placeholder="如 11"><span class="u">岁</span></div>
+        </div>
+        <div class="field">
+          <label for="weight"><b>体重</b></label>
+          <div class="unitbox"><input type="number" id="weight" min="1" max="250" step="0.1" placeholder="如 30"><span class="u">kg</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="dtype">糖尿病类型</label>
+          <select id="dtype">
+            <option value="t1">1 型糖尿病</option>
+            <option value="t2">2 型糖尿病</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="itype">餐时胰岛素类型</label>
+          <select id="itype">
+            <option value="rapid">速效类似物（门冬/赖脯/谷赖）</option>
+            <option value="regular">短效人胰岛素（RI）</option>
+          </select>
+        </div>
+      </div>
+      <div class="hint" id="coefHint">按年龄与类型自动给出起始总量系数（可下一条自行修改）。</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>血糖与目标<span class="tag">用于校正剂量</span></h2>
+      <div class="field">
+        <label for="gunit">血糖单位</label>
+        <select id="gunit">
+          <option value="mmol">mmol/L</option>
+          <option value="mgdl">mg/dL</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="fpg">空腹血糖（可选）</label>
+          <div class="unitbox"><input type="number" id="fpg" step="0.1" placeholder="如 9.2"><span class="u g-u">mmol/L</span></div>
+          <div class="hint">仅用于评估基础量是否合适，不参与 TDD 公式</div>
+        </div>
+        <div class="field">
+          <label for="cur">当前（餐前）血糖</label>
+          <div class="unitbox"><input type="number" id="cur" step="0.1" placeholder="不校正可留空"><span class="u g-u">mmol/L</span></div>
+          <div class="hint">用于计算校正剂量</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="target">目标血糖</label>
+        <div class="unitbox"><input type="number" id="target" step="0.1" value="7"><span class="u g-u">mmol/L</span></div>
+        <div class="hint">学龄儿童常用 5.0–7.8；成人餐前 4.4–7.0 mmol/L；幼儿可放宽至 6.7–8.3</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span>本餐与剂量分配</h2>
+      <div class="row">
+        <div class="field">
+          <label for="carbs">本餐碳水化合物</label>
+          <div class="unitbox"><input type="number" id="carbs" step="1" value="0" min="0"><span class="u">g</span></div>
+          <div class="hint">米饭 1 小碗≈50 g 碳水；馒头 1 个(100g)≈47 g</div>
+        </div>
+        <div class="field">
+          <label for="meal">进餐时段</label>
+          <select id="meal">
+            <option value="breakfast">早餐</option>
+            <option value="lunch" selected>午餐</option>
+            <option value="dinner">晚餐</option>
+            <option value="snack">加餐</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="basal">基础胰岛素占比</label>
+        <div class="unitbox"><input type="number" id="basal" step="1" min="10" max="80" value="45"><span class="u">%</span></div>
+        <div class="hint">儿童指南 30%–50%，成人习惯 40%–60%</div>
+      </div>
+      <div class="field">
+        <label>餐时分配比例（三餐合计需 100%）</label>
+        <div class="row three">
+          <div class="unitbox"><input type="number" id="pb" value="30" min="0" max="100" step="1"><span class="u">% 早</span></div>
+          <div class="unitbox"><input type="number" id="pl" value="35" min="0" max="100" step="1"><span class="u">% 午</span></div>
+          <div class="unitbox"><input type="number" id="pd" value="35" min="0" max="100" step="1"><span class="u">% 晚</span></div>
+        </div>
+        <div class="hint" id="splitHint">合计 100%</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">4</span>高级选项<span class="tag">可留空</span></h2>
+      <div class="row">
+        <div class="field">
+          <label for="ctdd">自定义每日总量 TDD</label>
+          <div class="unitbox"><input type="number" id="ctdd" step="0.5" min="0" placeholder="如已在用 24"><span class="u">U</span></div>
+          <div class="hint">填写后不再按体重估算</div>
+        </div>
+        <div class="field">
+          <label for="coef">起始总量系数</label>
+          <div class="unitbox"><input type="number" id="coef" step="0.05" min="0.1" max="2.5" value="0.7"><span class="u">U/kg</span></div>
+          <div class="hint" id="coefRange">参考范围 —</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="cirRule">碳水系数法则</label>
+          <select id="cirRule">
+            <option value="auto" selected>自动（速效 500 / 短效 450）</option>
+            <option value="500">500 法则</option>
+            <option value="450">450 法则</option>
+            <option value="330">330 法则（低龄、餐后易高）</option>
+            <option value="250">250 法则（低龄、餐后易高）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="iob">已用活性胰岛素 IOB</label>
+          <div class="unitbox"><input type="number" id="iob" step="0.1" min="0" value="0"><span class="u">U</span></div>
+          <div class="hint">上一次注射仍在起效的余量，将从校正剂量中扣除</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="cap">单次校正剂量上限</label>
+        <div class="unitbox"><input type="number" id="cap" step="0.5" min="0" value="3"><span class="u">U</span></div>
+        <div class="hint">超过上限时按上限给药，剩余部分待 2–4 h 后复测再定</div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="calcBtn">计算剂量</button>
+        <button class="btn ghost" id="resetBtn">重置</button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- 右侧：结果 -->
+  <section id="resultCol">
+    <div class="result-empty" id="emptyState">
+      <div class="big">🧮</div>
+      填写左侧基本信息与血糖后<br>点击「计算剂量」查看结果
+    </div>
+    <div id="results" style="display:none">
+
+      <div class="headline">
+        <div class="lab">本餐建议注射（<span id="hlMeal">午餐</span>前）</div>
+        <div class="val"><span id="hlDose">--</span><small>U</small></div>
+        <div class="meta" id="hlMeta">—</div>
+      </div>
+
+      <div class="rescard">
+        <h3>剂量构成</h3>
+        <div class="kv"><span class="k">碳水剂量（<span id="cbCarbs">0</span> g ÷ CIR）</span><span class="v" id="rCarbDose">--</span></div>
+        <div class="kv"><span class="k">校正剂量（扣 IOB 前）</span><span class="v" id="rCorrRaw">--</span></div>
+        <div class="kv"><span class="k">扣除活性胰岛素 IOB</span><span class="v" id="rIob">--</span></div>
+        <div class="kv total"><span class="k">本餐合计</span><span class="v" id="rTotal">--</span></div>
+        <div class="kv"><span class="k">按 0.5 U 刻度可注射</span><span class="v" id="rRound">--</span></div>
+      </div>
+
+      <div class="rescard">
+        <h3>每日总量与分配</h3>
+        <div class="kv"><span class="k">每日胰岛素总量 TDD</span><span class="v" id="rTdd">--</span></div>
+        <div class="kv"><span class="k">基础胰岛素（睡前/长效）</span><span class="v" id="rBasal">--</span></div>
+        <div class="kv"><span class="k">餐时胰岛素合计</span><span class="v" id="rMealTotal">--</span></div>
+        <div class="three-col" style="margin-top:10px">
+          <div class="mini"><div class="t">早餐前</div><div class="n"><span id="rB">--</span><small>U</small></div></div>
+          <div class="mini"><div class="t">午餐前</div><div class="n"><span id="rL">--</span><small>U</small></div></div>
+          <div class="mini"><div class="t">晚餐前</div><div class="n"><span id="rD">--</span><small>U</small></div></div>
+        </div>
+        <div class="hint">以上为按比例的计划量；实际注射应采用下方「本餐合计」按碳水+血糖计算的结果。</div>
+      </div>
+
+      <div class="rescard">
+        <h3>个体化系数</h3>
+        <div class="kv"><span class="k">碳水系数 CIR</span><span class="v" id="rCir">--</span></div>
+        <div class="kv"><span class="k">胰岛素敏感系数 ISF</span><span class="v" id="rIsf">--</span></div>
+        <div class="kv"><span class="k">1 U 可降低的血糖</span><span class="v" id="rIsfMg">--</span></div>
+        <div class="kv"><span class="k">本餐预计血糖降幅</span><span class="v" id="rDrop">--</span></div>
+      </div>
+
+      <div class="rescard">
+        <h3>计算明细</h3>
+        <div class="steps" id="rSteps"></div>
+      </div>
+
+      <div class="rescard" id="msgCard" style="display:none">
+        <h3>安全提示</h3>
+        <ul class="msgs" id="rMsgs"></ul>
+      </div>
+
+      <div class="actions" style="margin-bottom:18px">
+        <button class="btn primary" id="copyBtn" style="background:#eef3f7;color:var(--brand-d);box-shadow:none">复制结果</button>
+        <button class="btn ghost" id="printBtn">打印/存 PDF</button>
+      </div>
+
+    </div>
+  </section>
+</div>
+</div>
+
+<!-- ===== 视图：公式与核对 ===== -->
+<div class="panel" id="panel-doc">
+  <div class="layout">
+    <section>
+      <div class="card formula">
+        <h2><span class="n">✓</span>核心公式与依据</h2>
+
+        <h3>1. 每日胰岛素总量 TDD</h3>
+        <code>体重(kg) × 起始系数(U/kg) = TDD(U)</code>
+        <p>系数按年龄与类型取值，本工具据此给出默认值与参考区间：</p>
+        <table>
+          <tr><th>人群</th><th>起始系数 U/kg/d</th></tr>
+          <tr><td>1 型 · 3 岁以下</td><td>0.3–0.5（常用 0.5）</td></tr>
+          <tr><td>1 型 · 3–5 岁</td><td>0.3–0.5（常用 0.5）</td></tr>
+          <tr><td>1 型 · 6–10 岁（青春期前）</td><td>0.5–0.8（常用 0.7）</td></tr>
+          <tr><td>1 型 · 11–13 岁</td><td>0.7–1.0（常用 0.9）</td></tr>
+          <tr><td>1 型 · 14–17 岁（青春期）</td><td>0.9–1.2（个别可达 1.5–2.0）</td></tr>
+          <tr><td>1 型 · 成人</td><td>0.4–0.6（常用 0.5）</td></tr>
+          <tr><td>2 型 · 成人（基础胰岛素起始）</td><td>0.1–0.3（仅基础）</td></tr>
+          <tr><td>2 型 · 成人（基础-餐时/MDI）</td><td>0.3–0.8（常用 0.4）</td></tr>
+        </table>
+
+        <h3>2. 基础与餐时分配</h3>
+        <code>基础(U) = TDD × 基础占比
+餐时合计(U) = TDD × (1 − 基础占比)
+各餐计划量 = 餐时合计 × 该餐占比</code>
+        <p>儿童青少年指南：基础占 TDD 的 30%–50%；成人常规 40%–60%。</p>
+
+        <h3>3. 碳水系数 CIR（500 / 450 法则）</h3>
+        <code>CIR(g/U) = 500 ÷ TDD   （速效类似物）
+CIR(g/U) = 450 ÷ TDD   （短效人胰岛素）</code>
+        <p>意为「1 U 胰岛素可覆盖多少克碳水」。低龄儿童用 500 法则常会低估餐时需求，此时改用 <b>330 法则</b> 或 <b>250 法则</b>（每个单位覆盖更少碳水，即剂量更大），早餐尤其明显。</p>
+        <code>碳水剂量(U) = 本餐碳水(g) ÷ CIR</code>
+
+        <h3>4. 胰岛素敏感系数 ISF（1800 / 1500 法则）</h3>
+        <code>ISF(mg/dL per U) = 1800 ÷ TDD   （速效）
+ISF(mg/dL per U) = 1500 ÷ TDD   （短效）</code>
+        <code>ISF(mmol/L per U) = 1800 ÷ (TDD × 18)   （速效）
+ISF(mmol/L per U) = 1500 ÷ (TDD × 18)   （短效）</code>
+        <p>18 为 mg/dL 与 mmol/L 的换算系数。以 TDD=25 U 为例：ISF = 1800÷25÷18 = 4.0 mmol/L per U，与国内儿童共识的算例完全一致。</p>
+
+        <h3>5. 校正剂量</h3>
+        <code>校正剂量(U) = (当前血糖 − 目标血糖) ÷ ISF
+实际校正量 = min(校正剂量, 单次上限) − 已用活性胰岛素 IOB，下限为 0</code>
+        <p>当前血糖 ≤ 目标血糖时不给校正量；血糖低于 3.9 mmol/L 应先处理低血糖，本餐只按碳水计算或不注射。</p>
+
+        <h3>6. 本餐合计</h3>
+        <code>本餐建议量(U) = 碳水剂量 + 实际校正量</code>
+      </div>
+    </section>
+
+    <section>
+      <div class="card formula">
+        <h2><span class="n">≠</span>与原网页算法的比对</h2>
+        <table>
+          <tr><th style="width:34%">项目</th><th>原网页</th><th>本工具</th></tr>
+          <tr>
+            <td>ISF 年龄常数</td>
+            <td class="del">7 岁以下 2200、7–12 岁 2000、13 岁以上 1800，再「短效 −300」</td>
+            <td class="add">统一采用公认的 1800（速效）/ 1500（短效）法则；年龄差异通过 TDD 体现，不额外造常数</td>
+          </tr>
+          <tr>
+            <td>碳水系数</td>
+            <td class="del">固定 CIR = 500/TDD，短效未区分</td>
+            <td class="add">速效 500、短效 450；低龄可选 330/250</td>
+          </tr>
+          <tr>
+            <td>校正剂量</td>
+            <td class="del">直接 (血糖差)/ISF，不扣 IOB、无上限</td>
+            <td class="add">扣除活性胰岛素 IOB，并设单次上限（默认 3 U）</td>
+          </tr>
+          <tr>
+            <td>血糖单位</td>
+            <td class="del">切换 mg/dL 时只换算目标值，当前血糖不换算，易出错</td>
+            <td class="add">全部血糖统一按 18 换算后计算</td>
+          </tr>
+          <tr>
+            <td>起始总量</td>
+            <td class="del">1 型固定 0.7、2 型固定 0.5 U/kg，不分年龄</td>
+            <td class="add">按年龄/类型给出系数与参考区间，可手动修改</td>
+          </tr>
+          <tr>
+            <td>「空腹血糖÷10」估算法</td>
+            <td class="del">在明细里显示，但参数量纲混乱（mg/dL÷10 直接当 U），且未参与计算</td>
+            <td class="add">已移除，避免误导</td>
+          </tr>
+          <tr>
+            <td>安全校验</td>
+            <td class="del">无低血糖提醒、无剂量上限、分配比例之和可不为 100%</td>
+            <td class="add">低血糖/酮症提醒、上限截断、比例合计校验</td>
+          </tr>
+        </table>
+
+        <div class="note">
+          <b>需注意：</b>「2200/2000 年龄常数」在公开文献与国内指南中均查不到出处，属于原网页的自定义调整，因此本工具改用标准 1800/1500 法则。若你所在中心另有习惯系数，直接在「起始总量系数」或 TDD 里覆盖即可。
+        </div>
+
+        <h3>验证算例（可直接在计算器里复现）</h3>
+        <p>11 岁，TDD=25 U 速效，午餐碳水 82.5 g，餐前血糖 11.0，目标 7.0：</p>
+        <code>CIR = 500 ÷ 25 = 20 g/U → 碳水剂量 = 82.5 ÷ 20 = 4.1 U
+ISF = 1800 ÷ 25 ÷ 18 = 4.0 mmol/L per U → 校正 = (11−7) ÷ 4 = 1.0 U
+合计 ≈ 5.1 U（国内儿童共识算例为 5 U，一致）</code>
+
+        <div class="ref">
+          依据：中华医学会内分泌学分会《胰岛素治疗规范》相关材料（ISF=(1500或1800)/(TDD×18)，短效1500、速效1800）；《儿童青少年糖尿病营养治疗专家共识（2018版）》（I/Carb 450/500 法则、校正剂量公式及上述算例）；《儿童青少年 1 型糖尿病自我管理教育与支持专家共识（2026版）》（TDD 0.5–1.0 U/kg，青春期 1.0–1.5，基础占 30%–50%）；《2 型糖尿病临床诊疗规范（2021 年版）》与基层 2 型糖尿病胰岛素应用共识（2025）（基础起始 0.1–0.3 U/kg/d、每日 1 次预混 0.2 U/kg/d）；Endotext / ISPAD 相关章节（低龄儿童 330/250 法则）。
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <div><b>免责声明：</b>本工具仅用于教学与剂量估算，不能替代医生或糖尿病教育师的判断。胰岛素剂量必须在专业人员指导下确定与调整，任何剂量的启用或变更前请复核血糖、酮体、进食量与活动量，并警惕低血糖。</div>
+  <div class="no-print" style="margin-top:8px">所有计算在本地浏览器完成，不会上传任何数据。</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 工具函数 ---------- */
+  var $ = function(id){ return document.getElementById(id); };
+  var CF = 18; // mg/dL = mmol/L × 18
+  function num(el){
+    var v = el.value.trim();
+    if(v === "") return null;
+    var n = parseFloat(v);
+    return isFinite(n) ? n : NaN;
+  }
+  function f1(n){ return (Math.round(n*10)/10).toFixed(1); }
+  function f2(n){ return (Math.round(n*100)/100).toFixed(2); }
+  function roundHalf(n){ return Math.round(n*2)/2; }
+  function unit(){ return $("gunit").value; }
+
+  /* ---------- 年龄 → 起始系数 ---------- */
+  function coefRule(age, dtype){
+    if(dtype === "t2"){
+      if(age !== null && age < 18) return {def:0.5, lo:0.3, hi:0.8, note:"青少年 2 型：0.3–0.8 U/kg/d"};
+      return {def:0.4, lo:0.2, hi:0.8, note:"2 型成人基础-餐时方案 0.3–0.8；仅基础起始为 0.1–0.3 U/kg/d"};
+    }
+    if(age === null) return {def:0.7, lo:0.5, hi:1.0, note:"1 型：0.5–1.0 U/kg/d"};
+    if(age < 3)  return {def:0.5, lo:0.3, hi:0.5, note:"3 岁以下：0.3–0.5 U/kg/d"};
+    if(age < 6)  return {def:0.5, lo:0.3, hi:0.5, note:"3–5 岁：0.3–0.5 U/kg/d"};
+    if(age < 11) return {def:0.7, lo:0.5, hi:0.8, note:"6–10 岁青春期前：0.5–0.8 U/kg/d"};
+    if(age < 14) return {def:0.9, lo:0.7, hi:1.0, note:"11–13 岁：0.7–1.0 U/kg/d"};
+    if(age < 18) return {def:1.0, lo:0.9, hi:1.2, note:"青春期：0.9–1.2，个别可达 1.5–2.0 U/kg/d"};
+    return {def:0.5, lo:0.4, hi:0.6, note:"成人 1 型：0.4–0.6 U/kg/d"};
+  }
+
+  function syncCoef(auto){
+    var age = num($("age"));
+    if(isNaN(age)) age = null;
+    var r = coefRule(age, $("dtype").value);
+    $("coefRange").textContent = "参考范围 " + r.lo.toFixed(1) + "–" + r.hi.toFixed(1) + " U/kg";
+    $("coefHint").textContent = r.note;
+    if(auto) $("coef").value = r.def;
+  }
+
+  /* ---------- 单位切换时换算已填数值 ---------- */
+  var lastUnit = "mmol";
+  $("gunit").addEventListener("change", function(){
+    var to = unit();
+    if(to !== lastUnit){
+      var k = (to === "mgdl") ? CF : 1/CF;
+      ["fpg","cur","target"].forEach(function(id){
+        var n = num($(id));
+        if(n !== null && !isNaN(n) && n > 0){
+          var nv = n * k;
+          $(id).value = (to === "mgdl") ? Math.round(nv) : (Math.round(nv*10)/10);
+        }
+      });
+      document.querySelectorAll(".g-u").forEach(function(e){
+        e.textContent = (to === "mgdl") ? "mg/dL" : "mmol/L";
+      });
+      lastUnit = to;
+    }
+  });
+
+  /* ---------- 餐时比例合计提示 ---------- */
+  function splitCheck(){
+    var s = (num($("pb"))||0) + (num($("pl"))||0) + (num($("pd"))||0);
+    var el = $("splitHint");
+    var ok = Math.abs(s-100) < 0.01;
+    el.textContent = "合计 " + (Math.round(s*10)/10) + "%" + (ok ? "" : "（建议调整为 100%）");
+    el.style.color = ok ? "#8496a6" : "#b3261e";
+    return {sum:s, ok:ok};
+  }
+  ["pb","pl","pd"].forEach(function(id){ $(id).addEventListener("input", splitCheck); });
+  $("age").addEventListener("input", function(){ syncCoef(true); });
+  $("dtype").addEventListener("change", function(){ syncCoef(true); });
+
+  /* ---------- 主计算 ---------- */
+  var lastText = "";
+
+  function calc(){
+    var age = num($("age"));
+    var weight = num($("weight"));
+    var dtype = $("dtype").value;
+    var itype = $("itype").value;
+    var u = unit();
+    var fpgRaw = num($("fpg"));
+    var curRaw = num($("cur"));
+    var tgtRaw = num($("target"));
+    var carbs = num($("carbs")) || 0;
+    var mealKey = $("meal").value;
+    var basalPct = num($("basal"));
+    var pB = num($("pb"))||0, pL = num($("pl"))||0, pD = num($("pd"))||0;
+    var ctdd = num($("ctdd"));
+    var coefIn = num($("coef"));
+    var cirRule = $("cirRule").value;
+    var iob = num($("iob")) || 0;
+    var cap = num($("cap"));
+
+    // 校验
+    var bad = [];
+    ["age","weight","fpg"].forEach(function(id){ $(id).classList.remove("bad"); });
+    if(age === null || isNaN(age) || age < 0 || age > 110){ bad.push("年龄"); $("age").classList.add("bad"); }
+    if(weight === null || isNaN(weight) || weight <= 0){ bad.push("体重"); $("weight").classList.add("bad"); }
+    if(tgtRaw === null || isNaN(tgtRaw) || tgtRaw <= 0){ bad.push("目标血糖"); }
+    if(fpgRaw !== null && (isNaN(fpgRaw) || fpgRaw <= 0)){ bad.push("空腹血糖（可留空，但填写须有效）"); $("fpg").classList.add("bad"); }
+    if(bad.length){
+      showEmpty("请先填写或修正：" + bad.join("、"));
+      return;
+    }
+    if(ctdd === null && (coefIn === null || isNaN(coefIn))){ coefIn = 0.7; }
+
+    var toMmol = function(v){ return u === "mgdl" ? v / CF : v; };
+    var fpg = (fpgRaw === null || isNaN(fpgRaw)) ? null : toMmol(fpgRaw);
+    var cur = (curRaw === null || isNaN(curRaw)) ? null : toMmol(curRaw);
+    var target = toMmol(tgtRaw);
+
+    // 1. TDD
+    var tdd, tddSrc, tddRange = "";
+    if(ctdd !== null && ctdd > 0){
+      tdd = ctdd;
+      tddSrc = "自定义 TDD = " + f1(ctdd) + " U";
+    } else {
+      var r = coefRule(age, dtype);
+      var coef = (coefIn === null || isNaN(coefIn)) ? r.def : coefIn;
+      tdd = weight * coef;
+      tddRange = "（按 " + r.lo.toFixed(1) + "–" + r.hi.toFixed(1) + " U/kg 计约 "
+               + f1(weight*r.lo) + "–" + f1(weight*r.hi) + " U）";
+      tddSrc = "体重 " + f1(weight) + " kg × " + coef.toFixed(2) + " U/kg = " + f1(tdd) + " U";
+    }
+    if(tdd <= 0 || !isFinite(tdd)){ showEmpty("每日总量计算结果异常，请检查体重与系数。"); return; }
+
+    // 2. 分配
+    if(basalPct === null || isNaN(basalPct)) basalPct = 45;
+    var basal = tdd * basalPct/100;
+    var bolusAll = tdd - basal;
+    var bDose = bolusAll * pB/100, lDose = bolusAll * pL/100, dDose = bolusAll * pD/100;
+
+    // 3. CIR
+    var rule = cirRule;
+    if(rule === "auto") rule = (itype === "regular") ? "450" : "500";
+    var cir = parseFloat(rule) / tdd;
+
+    // 4. ISF
+    var constant = (itype === "regular") ? 1500 : 1800;
+    var isfMmol = constant / (tdd * CF);     // mmol/L per U
+    var isfMg = constant / tdd;              // mg/dL per U
+
+    // 5. 碳水剂量
+    var carbDose = carbs / cir;
+
+    // 6. 校正
+    var corrRaw = 0, corrActual = 0, capped = false, hypo = false;
+    if(cur !== null){
+      if(cur < 3.9){ hypo = true; }
+      var diff = cur - target;
+      if(diff > 0) corrRaw = diff / isfMmol;
+    }
+    var afterCap = corrRaw;
+    if(cap !== null && !isNaN(cap) && cap >= 0 && corrRaw > cap){ afterCap = cap; capped = true; }
+    corrActual = Math.max(0, afterCap - Math.max(0, iob));
+
+    var total = carbDose + (hypo ? 0 : corrActual);
+    var totalRound = roundHalf(total);
+
+    // ---------- 渲染 ----------
+    var mealName = {breakfast:"早餐",lunch:"午餐",dinner:"晚餐",snack:"加餐"}[mealKey];
+    $("hlMeal").textContent = mealName;
+    $("hlDose").textContent = f1(total);
+    var metaParts = [];
+    if(carbs > 0) metaParts.push("碳水 " + f1(carbs) + " g → " + f1(carbDose) + " U");
+    if(cur !== null) metaParts.push("血糖 " + f1(cur) + " → 校正 " + f1(hypo?0:corrActual) + " U");
+    if(!metaParts.length) metaParts.push("仅按计划分配估算");
+    $("hlMeta").textContent = "TDD " + f1(tdd) + " U · CIR " + f1(cir) + " g/U · ISF " + f2(isfMmol) + " mmol/L per U ｜ " + metaParts.join(" ｜ ");
+
+    $("cbCarbs").textContent = f1(carbs);
+    $("rCarbDose").innerHTML = f1(carbDose) + " <em>U</em>";
+    $("rCorrRaw").innerHTML = f1(corrRaw) + " <em>U</em>" + (capped ? "（已截断）" : "");
+    $("rIob").innerHTML = "− " + f1(Math.max(0,iob)) + " <em>U</em>";
+    $("rTotal").innerHTML = f1(total) + " <em>U</em>";
+    $("rRound").innerHTML = f1(totalRound) + " <em>U</em>";
+
+    $("rTdd").innerHTML = f1(tdd) + " <em>U</em>";
+    $("rBasal").innerHTML = f1(basal) + " <em>U</em>（" + basalPct + "%）";
+    $("rMealTotal").innerHTML = f1(bolusAll) + " <em>U</em>（" + (100-basalPct) + "%）";
+    $("rB").textContent = f1(bDose);
+    $("rL").textContent = f1(lDose);
+    $("rD").textContent = f1(dDose);
+
+    $("rCir").innerHTML = f1(cir) + " <em>g / U</em>";
+    $("rIsf").innerHTML = f2(isfMmol) + " <em>mmol/L per U</em>";
+    $("rIsfMg").innerHTML = f1(isfMg) + " <em>mg/dL per U</em>";
+    var drop = total * isfMmol;
+    $("rDrop").innerHTML = (cur !== null ? "约 " + f1(drop) + " mmol/L（从 " + f1(cur) + "）" : "约 " + f1(drop) + " mmol/L");
+
+    // 明细
+    var S = [];
+    S.push('TDD：' + tddSrc + ' ' + tddRange);
+    S.push('基础：' + f1(tdd) + ' × ' + basalPct + '% = <span class="op">' + f1(basal) + ' U</span>');
+    S.push('餐时合计：' + f1(tdd) + ' × ' + (100-basalPct) + '% = ' + f1(bolusAll) + ' U → 早 ' + f1(bDose) + ' / 午 ' + f1(lDose) + ' / 晚 ' + f1(dDose) + ' U');
+    S.push('碳水系数：' + rule + ' ÷ ' + f1(tdd) + ' = <span class="op">' + f1(cir) + ' g/U</span>');
+    S.push('敏感系数：' + constant + ' ÷ (' + f1(tdd) + ' × 18) = <span class="op">' + f2(isfMmol) + ' mmol/L per U</span>（' + f1(isfMg) + ' mg/dL per U）');
+    if(carbs > 0){
+      S.push('碳水剂量：' + f1(carbs) + ' g ÷ ' + f1(cir) + ' g/U = <span class="op">' + f1(carbDose) + ' U</span>');
+    } else {
+      S.push('碳水剂量：本餐碳水为 0，不计碳水剂量');
+    }
+    if(cur !== null){
+      if(corrRaw > 0){
+        S.push('校正剂量：(' + f1(cur) + ' − ' + f1(target) + ') ÷ ' + f2(isfMmol) + ' = ' + f2(corrRaw) + ' U'
+             + (capped ? '，超过单次上限，取 <span class="op">' + f1(cap) + ' U</span>' : ''));
+      } else {
+        S.push('校正剂量：当前血糖不高于目标值，校正量 = 0 U');
+      }
+      if(iob > 0 && !hypo){
+        S.push('扣除 IOB：' + f1(afterCap) + ' − ' + f1(iob) + ' = <span class="op">' + f1(corrActual) + ' U</span>');
+      }
+    } else {
+      S.push('校正剂量：未填当前血糖，按 0 计');
+    }
+    S.push('合计：' + f1(carbDose) + ' + ' + f1(hypo?0:corrActual) + ' = <span class="op">' + f1(total) + ' U</span>（0.5 U 刻度 → ' + f1(totalRound) + ' U）');
+    $("rSteps").innerHTML = S.map(function(t){ return "<div>" + t + "</div>"; }).join("");
+
+    // 安全提示
+    var M = [];
+    if(hypo){
+      M.push(["d","!","当前血糖 " + f1(cur) + " mmol/L 低于 3.9，属低血糖。先按 15 g 快吸收碳水处理并复测，本餐不使用校正剂量；反复低血糖需下调基础或餐时剂量。"]);
+    }
+    if(cur !== null && cur >= 13.9){
+      M.push(["w","!","血糖 ≥ 13.9 mmol/L，建议同时检测血酮；若酮体阳性或伴恶心呕吐、腹痛，按酮症处理流程就医，不要仅靠加量掩盖。"]);
+    }
+    if(capped){
+      M.push(["w","!","校正剂量已按单次上限 " + f1(cap) + " U 截断（原始 " + f1(corrRaw) + " U）。2–4 h 后复测血糖，仍高再补余量。"]);
+    }
+    if(iob > 0){
+      M.push(["i","i","已扣除活性胰岛素 " + f1(iob) + " U，避免叠加导致迟发低血糖。"]);
+    }
+    if(!hypo && total > tdd * 0.3){
+      M.push(["w","!","本餐剂量超过 TDD 的 30%（" + f1(tdd*0.3) + " U），请核对碳水估量、血糖数值与是否重复注射。"]);
+    }
+    if(!hypo && cur !== null && cur < target && carbDose > 0){
+      M.push(["i","i","餐前血糖偏低，可考虑先少量进食或适当减少本餐剂量，具体按医嘱处理。"]);
+    }
+    if(fpg !== null){
+      if(fpg > 7.0){
+        M.push(["i","i","空腹血糖 " + f1(fpg) + " mmol/L 偏高，提示基础（夜间）胰岛素可能不足。可按每次 1–2 U 上调基础量、观察 3 天后再评估，不与本次餐时剂量混调。"]);
+      } else if(fpg < 4.4){
+        M.push(["w","!","空腹血糖 " + f1(fpg) + " mmol/L 偏低，需警惕夜间低血糖，基础量可能需下调，并加测凌晨 3 点血糖。"]);
+      }
+    }
+    var sc = splitCheck();
+    if(!sc.ok){
+      M.push(["w","!","餐时分配比例合计为 " + Math.round(sc.sum) + "%，建议调整为 100% 后再参考计划量。"]);
+    }
+    if(!M.length){
+      M.push(["i","i","计算完成。任何剂量调整都应在医生指导下进行，并在注射后 2–4 h 复测血糖。"]);
+    }
+    $("rMsgs").innerHTML = M.map(function(m){
+      return '<li class="' + m[0] + '"><span class="ic">' + m[1] + '</span><span>' + m[2] + '</span></li>';
+    }).join("");
+    $("msgCard").style.display = "block";
+
+    $("emptyState").style.display = "none";
+    $("results").style.display = "block";
+
+    lastText = [
+      "胰岛素剂量估算（" + mealName + "前）",
+      "每日总量 TDD：" + f1(tdd) + " U（" + tddSrc + "）",
+      "基础：" + f1(basal) + " U（" + basalPct + "%），餐时合计：" + f1(bolusAll) + " U",
+      "计划分配：早 " + f1(bDose) + " / 午 " + f1(lDose) + " / 晚 " + f1(dDose) + " U",
+      "CIR：" + f1(cir) + " g/U（" + rule + " 法则）",
+      "ISF：" + f2(isfMmol) + " mmol/L per U（" + constant + " 法则，即 " + f1(isfMg) + " mg/dL per U）",
+      "碳水剂量：" + f1(carbDose) + " U（" + f1(carbs) + " g）",
+      "校正剂量：" + f1(hypo?0:corrActual) + " U（原始 " + f1(corrRaw) + "，IOB 扣除 " + f1(iob) + "）",
+      "本餐合计：" + f1(total) + " U（0.5 U 刻度 " + f1(totalRound) + " U）",
+      "仅供参考，须遵医嘱。"
+    ].join("\n");
+
+    try{
+      localStorage.setItem("insulinCalcDraft", JSON.stringify(collect()));
+    }catch(e){}
+  }
+
+  function showEmpty(msg){
+    $("results").style.display = "none";
+    $("emptyState").style.display = "block";
+    $("emptyState").innerHTML = '<div class="big">⚠️</div>' + msg;
+  }
+
+  /* ---------- 草稿保存/恢复 ---------- */
+  var FIELDS = ["age","weight","dtype","itype","gunit","fpg","cur","target","carbs","meal","basal","pb","pl","pd","ctdd","coef","cirRule","iob","cap"];
+  function collect(){
+    var o = {};
+    FIELDS.forEach(function(id){ o[id] = $(id).value; });
+    return o;
+  }
+  function restore(){
+    try{
+      var raw = localStorage.getItem("insulinCalcDraft");
+      if(!raw) return;
+      var o = JSON.parse(raw);
+      FIELDS.forEach(function(id){ if(o[id] !== undefined && o[id] !== null) $(id).value = o[id]; });
+      lastUnit = $("gunit").value;
+      document.querySelectorAll(".g-u").forEach(function(e){
+        e.textContent = (lastUnit === "mgdl") ? "mg/dL" : "mmol/L";
+      });
+    }catch(e){}
+  }
+
+  /* ---------- 事件 ---------- */
+  $("calcBtn").addEventListener("click", calc);
+  $("resetBtn").addEventListener("click", function(){
+    ["age","weight","fpg","cur","ctdd","carbs"].forEach(function(id){ $(id).value = ""; });
+    $("target").value = (unit() === "mgdl") ? "126" : "7";
+    $("dtype").value = "t1"; $("itype").value = "rapid";
+    $("meal").value = "lunch";
+    $("basal").value = 45; $("pb").value = 30; $("pl").value = 35; $("pd").value = 35;
+    $("carbs").value = 0; $("ctdd").value = ""; $("cirRule").value = "auto";
+    $("iob").value = 0; $("cap").value = 3;
+    syncCoef(true); splitCheck();
+    ["age","weight","fpg"].forEach(function(id){ $(id).classList.remove("bad"); });
+    $("results").style.display = "none";
+    $("emptyState").style.display = "block";
+    $("emptyState").innerHTML = '<div class="big">🧮</div>填写左侧基本信息与血糖后<br>点击「计算剂量」查看结果';
+    try{ localStorage.removeItem("insulinCalcDraft"); }catch(e){}
+  });
+  $("copyBtn").addEventListener("click", function(){
+    if(!lastText) return;
+    var done = function(){ $("copyBtn").textContent = "已复制 ✓"; setTimeout(function(){ $("copyBtn").textContent = "复制结果"; }, 1600); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lastText).then(done, function(){ fallbackCopy(lastText); done(); });
+    } else { fallbackCopy(lastText); done(); }
+  });
+  function fallbackCopy(t){
+    var ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+  }
+  $("printBtn").addEventListener("click", function(){ window.print(); });
+
+  /* ---------- Tab 切换 ---------- */
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll(".tabs button").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("on"); });
+      $("panel-" + b.dataset.tab).classList.add("on");
+      window.scrollTo({top:0, behavior:"smooth"});
+    });
+  });
+
+  /* ---------- 初始化 ---------- */
+  restore();
+  syncCoef($("coef").value === "" );
+  splitCheck();
+  if($("coef").value === "") syncCoef(true);
+})();
+</script>
+</body>
+</html>
