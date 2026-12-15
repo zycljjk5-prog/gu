@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>癫痫药物剂量计算器</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#eef3f4;
+    --card:#ffffff;
+    --ink:#12282d;
+    --ink-2:#3d5158;
+    --muted:#6c828b;
+    --line:#e0e9eb;
+    --line-2:#eef3f4;
+    --primary:#0c6b60;
+    --primary-2:#12897a;
+    --primary-soft:#e4f2ee;
+    --blue:#1d6fa5;
+    --blue-soft:#e8f2f9;
+    --amber:#a86a00;
+    --amber-soft:#fdf3e0;
+    --red:#bf3a2b;
+    --red-soft:#fdecea;
+    --shadow:0 1px 2px rgba(18,40,45,.05), 0 8px 24px -12px rgba(18,40,45,.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Noto Sans SC",-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    font-size:15px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  .top{
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(120deg,#0b5f56 0%,#0e7a6c 55%,#138a76 100%);
+    color:#fff;
+    box-shadow:0 6px 20px -10px rgba(10,60,55,.7);
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px;}
+  .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;padding-bottom:16px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .logo{
+    width:44px;height:44px;border-radius:12px;flex:none;
+    background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.28);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;letter-spacing:.5px;
+  }
+  h1{font-size:19px;margin:0;letter-spacing:.3px;font-weight:700;}
+  .sub{margin:2px 0 0;font-size:12.5px;color:rgba(255,255,255,.8);}
+  .badge{
+    font-size:12px;color:rgba(255,255,255,.92);
+    background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;padding:5px 12px;white-space:nowrap;
+  }
+  main{padding:22px 0 40px;}
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px 22px;
+    box-shadow:var(--shadow);
+    margin-bottom:18px;
+  }
+  .card-hd{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+  .card-hd h2{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px;}
+  .step{
+    font-size:11px;font-weight:700;color:var(--primary);
+    background:var(--primary-soft);
+    border-radius:6px;padding:2px 7px;letter-spacing:.5px;
+  }
+  .hint{font-size:12.5px;color:var(--muted);margin-left:auto;}
+
+  /* 患者信息 */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .field{display:block;}
+  .lb{display:block;font-size:13px;color:var(--ink-2);margin-bottom:6px;font-weight:500;}
+  .inline{display:flex;gap:8px;}
+  input[type=number],select{
+    width:100%;padding:10px 12px;font-size:15px;color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;background:#fbfdfd;
+    font-family:inherit;outline:none;transition:.15s;
+  }
+  input[type=number]:focus,select:focus{border-color:var(--primary-2);box-shadow:0 0 0 3px rgba(18,137,122,.12);background:#fff;}
+  .seg{display:inline-flex;background:var(--line-2);border-radius:10px;padding:3px;flex:none;}
+  .seg button{
+    border:0;background:transparent;font-family:inherit;font-size:13.5px;color:var(--muted);
+    padding:7px 14px;border-radius:8px;cursor:pointer;transition:.15s;
+  }
+  .seg button.on{background:#fff;color:var(--primary);font-weight:700;box-shadow:0 1px 3px rgba(18,40,45,.12);}
+
+  /* 发作类型 */
+  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:18px;}
+  .chip{
+    border:1px solid var(--line);background:#fbfdfd;color:var(--ink-2);
+    font-family:inherit;font-size:13.5px;padding:8px 15px;border-radius:999px;cursor:pointer;transition:.15s;
+  }
+  .chip:hover{border-color:var(--primary-2);color:var(--primary);}
+  .chip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:500;box-shadow:0 4px 12px -4px rgba(12,107,96,.5);}
+
+  .rec{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  .rgroup{border:1px solid var(--line);border-radius:12px;padding:12px 12px 10px;background:#fcfefe;}
+  .rgroup h4{
+    font-size:12px;margin:0 0 9px;font-weight:700;letter-spacing:.3px;
+    display:flex;align-items:center;gap:6px;color:var(--ink-2);
+  }
+  .dot{width:7px;height:7px;border-radius:50%;flex:none;}
+  .rgroup .list{display:flex;flex-wrap:wrap;gap:6px;}
+  .dbtn{
+    border:1px solid var(--line);background:#fff;color:var(--ink-2);
+    font-family:inherit;font-size:13px;padding:5px 10px;border-radius:8px;cursor:pointer;transition:.15s;
+    white-space:nowrap;
+  }
+  .dbtn:hover{border-color:var(--primary-2);color:var(--primary);background:var(--primary-soft);}
+  .dbtn.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .dbtn.nodos{color:#94a8b0;border-style:dashed;}
+  .empty{font-size:12.5px;color:#a4b6bd;}
+  .g-first h4{color:var(--primary);} .g-first .dot{background:var(--primary);}
+  .g-add h4{color:var(--blue);} .g-add .dot{background:var(--blue);}
+  .g-cons h4{color:var(--muted);} .g-cons .dot{background:#9db3ba;}
+  .g-worse h4{color:var(--red);} .g-worse .dot{background:var(--red);}
+  .g-worse{background:#fffafa;border-color:#f6dfdb;}
+  .g-worse .dbtn{color:var(--red);border-color:#f3d6d1;}
+
+  .alt{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .alt span{font-size:13px;color:var(--muted);}
+  .alt select{max-width:260px;}
+
+  /* 结果 */
+  .res-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--line-2);}
+  .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--primary);background:var(--primary-soft);border-radius:6px;padding:2px 8px;margin-bottom:7px;}
+  .res-hd h2{font-size:21px;margin:0;letter-spacing:.3px;}
+  .res-hd h2 small{font-size:13px;font-weight:400;color:var(--muted);margin-left:8px;}
+  .freq-badge{background:#f7fbfa;border:1px solid var(--line);border-radius:12px;padding:9px 16px;text-align:center;}
+  .freq-badge b{display:block;font-size:19px;color:var(--primary);line-height:1.2;}
+  .freq-badge i{font-style:normal;font-size:11.5px;color:var(--muted);}
+
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px;}
+  .metric{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fcfefe;}
+  .metric .k{font-size:12px;color:var(--muted);margin-bottom:4px;}
+  .metric .v{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:.2px;}
+  .metric .v em{font-style:normal;font-size:12px;font-weight:400;color:var(--muted);margin-left:3px;}
+  .metric .s{font-size:12px;color:var(--ink-2);margin-top:3px;}
+  .metric.hi{background:var(--primary-soft);border-color:#cfe8e2;}
+  .metric.hi .v{color:var(--primary);}
+
+  h3.sec{font-size:14px;margin:22px 0 10px;padding-left:9px;border-left:3px solid var(--primary);letter-spacing:.3px;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line-2);vertical-align:top;}
+  th{font-size:12px;font-weight:700;color:var(--muted);background:#f8fbfb;letter-spacing:.3px;}
+  tbody tr:hover{background:#fbfdfd;}
+  td.num{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);white-space:nowrap;}
+  #result table th:nth-child(1){width:112px;}
+  #result table th:nth-child(2){width:36%;}
+  #result table th:nth-child(3){width:24%;}
+  .stage{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;background:var(--blue-soft);color:var(--blue);}
+  .stage.start{background:var(--primary-soft);color:var(--primary);}
+  .stage.max{background:var(--amber-soft);color:var(--amber);}
+
+  ul.rule{margin:0;padding:0;list-style:none;}
+  ul.rule li{position:relative;padding-left:26px;margin-bottom:8px;font-size:13.5px;color:var(--ink-2);}
+  ul.rule li:before{
+    content:"›";position:absolute;left:8px;top:-1px;color:var(--primary-2);font-weight:700;font-size:16px;
+  }
+  ul.rule li b{color:var(--ink);}
+  .tipbox{background:var(--amber-soft);border:1px solid #f0dcb4;border-radius:12px;padding:12px 16px;margin-top:10px;}
+  .tipbox li:before{color:var(--amber);}
+  .warn{display:flex;gap:10px;align-items:flex-start;background:var(--red-soft);border:1px solid #f3cec8;border-radius:12px;padding:12px 16px;margin-bottom:4px;font-size:13.5px;color:#8d2a1e;}
+  .warn b{color:var(--red);}
+  .notice{background:#f8fbfb;border:1px dashed var(--line);border-radius:12px;padding:16px;font-size:13.5px;color:var(--ink-2);}
+
+  details{border:1px solid var(--line);border-radius:12px;padding:0 16px;background:#fcfefe;}
+  details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink-2);padding:13px 0;list-style:none;}
+  details summary::-webkit-details-marker{display:none;}
+  details summary:before{content:"＋";color:var(--primary-2);margin-right:8px;font-weight:700;}
+  details[open] summary:before{content:"－";}
+  details .dbody{padding-bottom:14px;overflow-x:auto;}
+  details table{font-size:12.5px;min-width:760px;}
+  details th,details td{padding:7px 9px;}
+
+  footer{font-size:12px;color:var(--muted);text-align:center;line-height:1.9;padding:6px 20px 0;}
+  @media (max-width:860px){
+    .rec{grid-template-columns:1fr 1fr;}
+    .metrics{grid-template-columns:1fr 1fr;}
+    .grid-2{grid-template-columns:1fr;}
+    .hint{margin-left:0;}
+    .badge{display:none;}
+  }
+  @media (max-width:520px){
+    .rec{grid-template-columns:1fr;}
+    .card{padding:16px;border-radius:14px;}
+    h1{font-size:17px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">Rx</div>
+      <div>
+        <h1>癫痫药物剂量计算器</h1>
+        <p class="sub">按发作类型选药 · 按年龄体重定量 · 自动生成起始、加量与调整方案</p>
+      </div>
+    </div>
+    <div class="badge">制作：张永超医生</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== 01 患者信息 ===== -->
+  <section class="card">
+    <div class="card-hd">
+      <span class="step">01</span><h2>患者信息</h2>
+      <span class="hint">用于把 mg/(kg·d) 换算为实际用量</span>
+    </div>
+    <div class="grid-2">
+      <label class="field">
+        <span class="lb">年龄</span>
+        <div class="inline">
+          <input id="age" type="number" min="0" max="200" step="0.5" value="8" inputmode="decimal">
+          <div class="seg" id="ageUnit">
+            <button data-u="year" class="on">岁</button>
+            <button data-u="month">月</button>
+          </div>
+        </div>
+      </label>
+      <label class="field">
+        <span class="lb">体重（kg）</span>
+        <input id="weight" type="number" min="1" max="200" step="0.5" value="22" inputmode="decimal">
+      </label>
+    </div>
+  </section>
+
+  <!-- ===== 02 发作类型 ===== -->
+  <section class="card">
+    <div class="card-hd">
+      <span class="step">02</span><h2>发作类型与选药</h2>
+      <span class="hint">先选发作类型，再点药物名查看剂量方案</span>
+    </div>
+    <div class="chips" id="seizChips"></div>
+    <div class="rec" id="rec"></div>
+    <div class="alt">
+      <span>或直接选择药物：</span>
+      <select id="drugSel"></select>
+    </div>
+  </section>
+
+  <!-- ===== 03 剂量方案 ===== -->
+  <section class="card" id="resultCard" hidden>
+    <div id="result"></div>
+  </section>
+
+  <section class="card" style="padding:6px 22px 8px;">
+    <details>
+      <summary>全部药物剂量速查表展开对照</summary>
+      <div class="dbody">
+        <table>
+          <thead>
+            <tr><th>药物</th><th>适用人群</th><th>起始剂量</th><th>增加剂量</th><th>维持剂量</th><th>最大剂量</th><th>有效浓度</th><th>服药次数</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>卡马西平</td><td>儿童 &lt;6 岁</td><td>5 mg/(kg·d)</td><td>5~7 天增加 1 次</td><td>1~20 mg/(kg·d)</td><td>400 mg/d</td><td>4~12 mg/L</td><td>2</td></tr>
+            <tr><td>卡马西平</td><td>儿童 6~12 岁</td><td>5 mg/(kg·d)</td><td>每 2 周增加 1 次 100 mg/d</td><td>400~800 mg/d</td><td>1000 mg/d</td><td>4~12 mg/L</td><td>2~3</td></tr>
+            <tr><td>氯硝西泮</td><td>儿童（&lt;10 岁或体重 &lt;30 kg 从 0.01~0.03 起）</td><td>0.01~0.03 mg/(kg·d)</td><td>每周 0.03~0.05 mg/kg</td><td>0.1~0.2 mg/(kg·d)</td><td>&lt;20 mg/d</td><td>20~90 mg/L</td><td>2~3</td></tr>
+            <tr><td>苯巴比妥（鲁米那）</td><td>儿童</td><td>2~3 mg/(kg·d)</td><td>2 mg/(kg·d)</td><td>5~8 mg/(kg·d)</td><td>~8 mg/(kg·d)（&lt;180 mg）</td><td>10~40 mg/L</td><td>1~2</td></tr>
+            <tr><td>苯妥英钠（大仑丁）</td><td>儿童</td><td>5 mg/(kg·d)</td><td>逐渐增加</td><td>4~8 mg/(kg·d)</td><td>&lt;250 mg/d</td><td>5~20 mg/L</td><td>2~3</td></tr>
+            <tr><td>丙戊酸</td><td>儿童</td><td>15 mg/(kg·d)</td><td>逐渐增加</td><td>20~30 mg/(kg·d)</td><td>60 mg/(kg·d)（&lt;2500 mg/d）</td><td>50~100 mg/L</td><td>2~3</td></tr>
+            <tr><td>加巴喷丁</td><td>儿童</td><td>10~15 mg/(kg·d)</td><td>逐渐增加</td><td>25~35 mg/(kg·d)</td><td>&lt;12 岁 50 mg/(kg·d)；&gt;12 岁 &lt;1.8 g/d</td><td>—</td><td>3</td></tr>
+            <tr><td>拉莫三嗪</td><td>儿童 · 单药</td><td>0.3 mg/(kg·d)</td><td>1~2 周增加 3 mg/(kg·d)</td><td>2~10 mg/(kg·d)</td><td>10 mg/(kg·d)（&lt;500 mg/d）</td><td>—</td><td>2</td></tr>
+            <tr><td>拉莫三嗪</td><td>儿童 · 与酶诱导类 AEDs 合用</td><td>0.6 mg/(kg·d)</td><td>1~2 周增加 0.6 mg/(kg·d)</td><td>5~15 mg/(kg·d)</td><td>15 mg/(kg·d)（&lt;500 mg/d）</td><td>—</td><td>2</td></tr>
+            <tr><td>拉莫三嗪</td><td>儿童 · 与丙戊酸类合用</td><td>0.15 mg/(kg·d)</td><td>1~2 周增加 0.15 mg/(kg·d)</td><td>1~5 mg/(kg·d)</td><td>5 mg/(kg·d)（&lt;200 mg/d）</td><td>—</td><td>2</td></tr>
+            <tr><td>左乙拉西坦</td><td>1~6 月龄</td><td>7~14 mg/(kg·d)</td><td>每周 7~14 mg/(kg·d)</td><td>21~42 mg/(kg·d)</td><td>42 mg/(kg·d)（&lt;3000 mg/d）</td><td>—</td><td>2</td></tr>
+            <tr><td>左乙拉西坦</td><td>&gt;6 月</td><td>10~20 mg/(kg·d)</td><td>每周 10~20 mg/(kg·d)</td><td>20~60 mg/(kg·d)</td><td>60 mg/(kg·d)（&lt;3000 mg/d）</td><td>—</td><td>2</td></tr>
+            <tr><td>奥卡西平</td><td>儿童 · 片剂</td><td>8~10 mg/(kg·d)</td><td>每周 10 mg/kg</td><td>20~46 mg/(kg·d)</td><td>46 mg/(kg·d)</td><td>—</td><td>2</td></tr>
+            <tr><td>奥卡西平</td><td>儿童 · 口服液</td><td>8~10 mg/(kg·d)</td><td>每周 10 mg/kg</td><td>20~60 mg/(kg·d)</td><td>60 mg/(kg·d)</td><td>—</td><td>2</td></tr>
+            <tr><td>托吡酯</td><td>儿童</td><td>0.5~1 mg/(kg·d)</td><td>0.5~1 mg/kg</td><td>3~6 mg/(kg·d)</td><td>30 mg/(kg·d)（&lt;500 mg/d）</td><td>—</td><td>2</td></tr>
+            <tr><td>唑尼沙胺</td><td>儿童</td><td>2~4 mg/(kg·d)</td><td>每周 2~4 mg/kg</td><td>4~8 mg/(kg·d)</td><td>12 mg/(kg·d)（600 mg/d）</td><td>—</td><td>1~3</td></tr>
+            <tr><td>拉考沙胺</td><td>儿童</td><td>2 mg/(kg·d)</td><td>每周 2 mg/kg</td><td>6~10 mg/(kg·d)</td><td>12 mg/(kg·d)（400 mg/d）</td><td>—</td><td>2</td></tr>
+            <tr><td>吡仑帕奈</td><td>&gt;12 岁</td><td>2 mg/d</td><td>1~2 周增加 2 mg</td><td>4~8 mg/d</td><td>12 mg/d</td><td>—</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    计算结果为参考值。实际用药须结合发作类型、综合征诊断、合并用药与肝肾功能个体化调整，并以药品说明书及专科医师判断为准。  </footer>
+</main>
+
+<script>
+/* ================= 药物剂量数据（表 9-17） ================= */
+/* basis: 'kg' = mg/(kg·d)，'mg' = 固定 mg/d；max: {kg, abs} 二者取小 */
+const DRUGS = {
+  cbz: {
+    name:'卡马西平', en:'Carbamazepine', conc:'4~12 mg/L',
+    variants:[
+      {label:'儿童 <6 岁', cond:(a)=>a<6,
+       start:{lo:5,hi:5,basis:'kg'}, incr:null, interval:'每 5~7 天 1 次',
+       maint:{lo:1,hi:20,basis:'kg'}, max:{abs:400}, freq:[2,2]},
+      {label:'儿童 6~12 岁', cond:(a)=>a>=6&&a<=12,
+       start:{lo:5,hi:5,basis:'kg'}, incr:{lo:100,hi:100,basis:'mg'}, interval:'每 2 周 1 次',
+       maint:{lo:400,hi:800,basis:'mg'}, max:{abs:1000}, freq:[2,3]},
+      {label:'≥12 岁（参照 6~12 岁方案，按成人量调整）', cond:(a)=>a>12,
+       start:{lo:5,hi:5,basis:'kg'}, incr:{lo:100,hi:100,basis:'mg'}, interval:'每 2 周 1 次',
+       maint:{lo:400,hi:800,basis:'mg'}, max:{abs:1000}, freq:[2,3]}
+    ],
+    tips:['用药前建议筛查 HLA-B*1502（汉族人群 Stevens-Johnson 综合征／中毒性表皮坏死松解症风险）。',
+          '自身酶诱导：连续用药 2~4 周后血药浓度可下降，早期加量达标后需复评是否需再次上调。',
+          '可致低钠血症、白细胞减少、肝功能异常，定期查血常规、电解质、肝功能。']
+  },
+  czp: {
+    name:'氯硝西泮', en:'Clonazepam', conc:'20~90 mg/L',
+    variants:[
+      {label:'儿童（<10 岁或体重 <30 kg 者自 0.01 mg/(kg·d) 起）',
+       start:{lo:0.01,hi:0.03,basis:'kg'}, incr:{lo:0.03,hi:0.05,basis:'kg'}, interval:'每周 1 次',
+       maint:{lo:0.1,hi:0.2,basis:'kg'}, max:{abs:20}, freq:[2,3]}
+    ],
+    tips:['常见嗜睡、肌张力低下、流涎、分泌物增多，婴幼儿需注意误吸。',
+          '长期使用易产生耐受性与依赖性，疗效下降时不宜无限加量，减停须极慢。',
+          '与丙戊酸、其他中枢抑制剂合用时镇静作用叠加。']
+  },
+  pb: {
+    name:'苯巴比妥（鲁米那）', en:'Phenobarbital', conc:'10~40 mg/L',
+    variants:[
+      {label:'儿童', start:{lo:2,hi:3,basis:'kg'}, incr:{lo:2,hi:2,basis:'kg'}, interval:'每 1~2 周 1 次',
+       maint:{lo:5,hi:8,basis:'kg'}, max:{kg:8,abs:180}, freq:[1,2]}
+    ],
+    tips:['镇静、嗜睡明显，长期使用对认知与行为有影响，儿童尽量短期或避免。',
+          '强肝酶诱导剂，与多种抗癫痫药、维生素 D、激素类存在相互作用。',
+          '少见但需警惕：皮疹、兴奋反常、巨幼细胞性贫血。']
+  },
+  pht: {
+    name:'苯妥英钠（大仑丁）', en:'Phenytoin', conc:'5~20 mg/L',
+    variants:[
+      {label:'儿童', start:{lo:5,hi:5,basis:'kg'}, incr:null, interval:'逐渐增加（每 3~7 天 1 次）',
+       maint:{lo:4,hi:8,basis:'kg'}, max:{abs:250}, freq:[2,3]}
+    ],
+    tips:['非线性药代动力学：剂量小幅增加即可致血药浓度骤升中毒，加量须小幅度、勤监测。',
+          '不良反应：牙龈增生、多毛、共济失调、眼球震颤、皮疹。',
+          '静脉给药速度须严格控制（≤1 mg/(kg·min)），可致心律失常与低血压。']
+  },
+  vpa: {
+    name:'丙戊酸', en:'Valproate', conc:'50~100 mg/L',
+    variants:[
+      {label:'儿童', start:{lo:15,hi:15,basis:'kg'}, incr:null, interval:'逐渐增加（每 3~7 天 1 次）',
+       maint:{lo:20,hi:30,basis:'kg'}, max:{kg:60,abs:2500}, freq:[2,3]}
+    ],
+    tips:['广谱、多发作类型首选，但 <2 岁、多药联用、线粒体病者肝毒性风险高，需监测肝功能。',
+          '警惕高氨血症性脑病（发作恶化伴意识改变时应查血氨）。',
+          '可致血小板减少、体重增加、脱发；育龄女性有致畸与神经发育风险，须充分告知。']
+  },
+  gbp: {
+    name:'加巴喷丁', en:'Gabapentin', conc:'—',
+    variants:[
+      {label:'儿童 <12 岁', cond:(a)=>a<12, start:{lo:10,hi:15,basis:'kg'}, incr:null, interval:'逐渐增加（每 1~3 天递增）',
+       maint:{lo:25,hi:35,basis:'kg'}, max:{kg:50}, freq:[3,3]},
+      {label:'≥12 岁', cond:(a)=>a>=12, start:{lo:10,hi:15,basis:'kg'}, incr:null, interval:'逐渐增加（每 1~3 天递增）',
+       maint:{lo:25,hi:35,basis:'kg'}, max:{abs:1800}, freq:[3,3]}
+    ],
+    tips:['几乎全部经肾排泄，肾功能不全必须减量；老年人按肌酐清除率调整。',
+          '嗜睡、头晕、外周水肿；不可用于失神或肌阵挛发作（可能加重）。']
+  },
+  ltg: {
+    name:'拉莫三嗪', en:'Lamotrigine', conc:'—',
+    options:[{id:'ltg', label:'合并用药情况（决定起始与加量速度）', choices:[
+      {key:'mono', label:'单药治疗'},
+      {key:'ind', label:'合用酶诱导 AEDs'},
+      {key:'vpa', label:'合用丙戊酸'}
+    ]}],
+    variants:[
+      {opt:{id:'ltg',key:'mono'}, label:'单药治疗', start:{lo:0.3,hi:0.3,basis:'kg'},
+       incr:{lo:3,hi:3,basis:'kg'}, interval:'每 1~2 周 1 次',
+       maint:{lo:2,hi:10,basis:'kg'}, max:{kg:10,abs:500}, freq:[2,2]},
+      {opt:{id:'ltg',key:'ind'}, label:'与酶诱导类 AEDs 合用', start:{lo:0.6,hi:0.6,basis:'kg'},
+       incr:{lo:0.6,hi:0.6,basis:'kg'}, interval:'每 1~2 周 1 次',
+       maint:{lo:5,hi:15,basis:'kg'}, max:{kg:15,abs:500}, freq:[2,2]},
+      {opt:{id:'ltg',key:'vpa'}, label:'与丙戊酸类合用（剂量需大幅下调）', start:{lo:0.15,hi:0.15,basis:'kg'},
+       incr:{lo:0.15,hi:0.15,basis:'kg'}, interval:'每 1~2 周 1 次',
+       maint:{lo:1,hi:5,basis:'kg'}, max:{kg:5,abs:200}, freq:[2,2]}
+    ],
+    tips:['皮疹是最需警惕的不良反应：加量过快风险显著升高，一旦出现皮疹立即停药并就医，不再自行加量。',
+          '与丙戊酸合用时起始量与维持量均降至约 1/2~1/4，加量间隔延长至 2 周。',
+          '其他：头痛、嗜睡、复视、攻击行为；与卡马西平合用可增加后者毒性代谢物。']
+  },
+  lev: {
+    name:'左乙拉西坦', en:'Levetiracetam', conc:'—',
+    variants:[
+      {label:'1~6 月龄', cond:(a)=>a<=0.5, start:{lo:7,hi:14,basis:'kg'}, incr:{lo:7,hi:14,basis:'kg'}, interval:'每周 1 次',
+       maint:{lo:21,hi:42,basis:'kg'}, max:{kg:42,abs:3000}, freq:[2,2]},
+      {label:'>6 月龄儿童', cond:(a)=>a>0.5, start:{lo:10,hi:20,basis:'kg'}, incr:{lo:10,hi:20,basis:'kg'}, interval:'每周 1 次',
+       maint:{lo:20,hi:60,basis:'kg'}, max:{kg:60,abs:3000}, freq:[2,2]}
+    ],
+    tips:['易出现行为情绪改变：易激惹、攻击性、情绪不稳，婴幼儿表现为烦躁哭闹。',
+          '嗜睡、乏力多见于加量期，通常可耐受。',
+          '主要经肾排泄，肾功能不全需按肌酐清除率减量；药物相互作用少。']
+  },
+  oxc: {
+    name:'奥卡西平', en:'Oxcarbazepine', conc:'—',
+    options:[{id:'oxc', label:'剂型', choices:[{key:'tab',label:'片剂'},{key:'liq',label:'口服液'}]}],
+    variants:[
+      {opt:{id:'oxc',key:'tab'}, label:'片剂', start:{lo:8,hi:10,basis:'kg'}, incr:{lo:10,hi:10,basis:'kg'}, interval:'每周 1 次',
+       maint:{lo:20,hi:46,basis:'kg'}, max:{kg:46}, freq:[2,2]},
+      {opt:{id:'oxc',key:'liq'}, label:'口服液', start:{lo:8,hi:10,basis:'kg'}, incr:{lo:10,hi:10,basis:'kg'}, interval:'每周 1 次',
+       maint:{lo:20,hi:60,basis:'kg'}, max:{kg:60}, freq:[2,2]}
+    ],
+    tips:['低钠血症较卡马西平更常见，尤其头 3 个月，注意监测血钠。',
+          '与卡马西平存在交叉过敏；汉族人群同样建议关注 HLA-B*1502。',
+          '肝酶诱导作用弱于卡马西平，仍可降低激素类避孕药效果。']
+  },
+  tpm: {
+    name:'托吡酯', en:'Topiramate', conc:'—',
+    variants:[
+      {label:'儿童', start:{lo:0.5,hi:1,basis:'kg'}, incr:{lo:0.5,hi:1,basis:'kg'}, interval:'每周 1 次',
+       maint:{lo:3,hi:6,basis:'kg'}, max:{kg:30,abs:500}, freq:[2,2]}
+    ],
+    tips:['认知相关不良反应突出：找词困难、反应迟钝、记忆力下降，缓慢加量可减轻。',
+          '少汗／体温调节障碍（婴幼儿夏季注意）、肾结石、代谢性酸中毒。',
+          '可致体重下降；急性闭角型青光眼为罕见但严重的眼部不良反应。']
+  },
+  znm: {
+    name:'唑尼沙胺', en:'Zonisamide', conc:'—',
+    variants:[
+      {label:'儿童', start:{lo:2,hi:4,basis:'kg'}, incr:{lo:2,hi:4,basis:'kg'}, interval:'每周 1 次',
+       maint:{lo:4,hi:8,basis:'kg'}, max:{kg:12,abs:600}, freq:[1,3]}
+    ],
+    tips:['少汗、中暑风险（儿童尤需注意），肾结石、代谢性酸中毒。',
+          '嗜睡、认知减慢、体重下降；磺胺类过敏者禁用。',
+          '半衰期长，可 1~2 次/日给药。']
+  },
+  lcs: {
+    name:'拉考沙胺', en:'Lacosamide', conc:'—',
+    variants:[
+      {label:'儿童', start:{lo:2,hi:2,basis:'kg'}, incr:{lo:2,hi:2,basis:'kg'}, interval:'每周 1 次',
+       maint:{lo:6,hi:10,basis:'kg'}, max:{kg:12,abs:400}, freq:[2,2]}
+    ],
+    tips:['可延长 PR 间期，二度以上房室传导阻滞、病态窦房结综合征者禁用。',
+          '头晕、复视、共济失调；静脉制剂负荷量需在心电监护下使用。']
+  },
+  per: {
+    name:'吡仑帕奈', en:'Perampanel', conc:'—',
+    variants:[
+      {label:'≥12 岁（每晚睡前 1 次）', cond:()=>true, start:{lo:2,hi:2,basis:'mg'},
+       incr:{lo:2,hi:2,basis:'mg'}, interval:'每 1~2 周 1 次',
+       maint:{lo:4,hi:8,basis:'mg'}, max:{abs:12}, freq:[1,1]}
+    ],
+    tips:['仅批准用于 ≥12 岁局灶性发作（可联合用药）。',
+          '剂量相关的中枢不良反应：头晕、嗜睡、步态不稳、跌倒，老年人更明显。',
+          '可致攻击行为、易激惹等精神症状；与卡马西平、奥卡西平合用会降低其浓度。']
+  }
+};
+
+/* ================= 发作类型选药（表 9-18） ================= */
+const SEIZURES = [
+  {key:'gtc', name:'全面强直阵挛发作',
+   first:['丙戊酸','拉莫三嗪','卡马西平','奥卡西平','左乙拉西坦'],
+   add:['左乙拉西坦','托吡酯','丙戊酸','拉莫三嗪','氯巴占*'],
+   cons:['氯硝西泮','苯巴比妥'], worse:[]},
+  {key:'tonic', name:'强直或失张力发作',
+   first:['丙戊酸'], add:['拉莫三嗪'], cons:['托吡酯','卢菲酰胺*'],
+   worse:['卡马西平','奥卡西平','加巴喷丁','普瑞巴林','替加宾*','氨己烯酸*']},
+  {key:'abs', name:'失神发作',
+   first:['丙戊酸','乙琥胺*','拉莫三嗪'],
+   add:['丙戊酸','乙琥胺*','拉莫三嗪'],
+   cons:['氯硝西泮','氯巴占*','左乙拉西坦','托吡酯','唑尼沙胺'],
+   worse:['卡马西平','奥卡西平','苯妥英钠','加巴喷丁','普瑞巴林','替加宾*','氨己烯酸*']},
+  {key:'myo', name:'肌阵挛发作',
+   first:['丙戊酸','左乙拉西坦','托吡酯'],
+   add:['左乙拉西坦','丙戊酸','托吡酯'],
+   cons:['氯硝西泮','氯巴占*','唑尼沙胺'],
+   worse:['卡马西平','奥卡西平','苯妥英钠','加巴喷丁','普瑞巴林','替加宾*','氨己烯酸*']},
+  {key:'focal', name:'局灶性发作',
+   first:['卡马西平','拉莫三嗪','奥卡西平','左乙拉西坦','丙戊酸'],
+   add:['卡马西平','左乙拉西坦','拉莫三嗪','奥卡西平','加巴喷丁','丙戊酸','托吡酯','拉考沙胺','吡仑帕奈','唑尼沙胺','氯巴占*'],
+   cons:['苯妥英钠','苯巴比妥'], worse:[]}
+];
+
+const NAME2ID = {
+  '卡马西平':'cbz','氯硝西泮':'czp','苯巴比妥':'pb','苯妥英钠':'pht','丙戊酸':'vpa',
+  '加巴喷丁':'gbp','拉莫三嗪':'ltg','左乙拉西坦':'lev','奥卡西平':'oxc','托吡酯':'tpm',
+  '唑尼沙胺':'znm','拉考沙胺':'lcs','吡仑帕奈':'per'
+};
+
+/* ================= 状态与工具 ================= */
+const state = {age:8, unit:'year', weight:22, seizure:'gtc', drug:null, opts:{}};
+const $ = (s)=>document.querySelector(s);
+
+function ageY(){ const a = parseFloat(state.age); return isFinite(a) ? (state.unit==='year' ? a : a/12) : NaN; }
+function weightKg(){ const w = parseFloat(state.weight); return isFinite(w) && w>0 ? w : NaN; }
+
+function fmt(n){
+  if(!isFinite(n)) return '—';
+  let s;
+  if(n>=100) s = String(Math.round(n));
+  else if(n>=10) s = n.toFixed(1);
+  else if(n>=1) s = n.toFixed(2);
+  else s = n.toFixed(3);
+  return s.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+}
+function rng(lo,hi){ return (hi!==lo && isFinite(hi)) ? fmt(lo)+'~'+fmt(hi) : fmt(lo); }
+function toDose(o,w){ return o.basis==='kg' ? {lo:o.lo*w, hi:o.hi*w} : {lo:o.lo, hi:o.hi}; }
+
+function maxDailyOf(v,w){
+  let m = Infinity, why='';
+  if(v.max && isFinite(v.max.kg)){ const a = v.max.kg*w; if(a<m){ m=a; why='按体重上限 '+v.max.kg+' mg/(kg·d)'; } }
+  if(v.max && isFinite(v.max.abs)){ const b = v.max.abs; if(b<m){ m=b; why='按绝对上限 '+b+' mg/d'; } }
+  return {value:m, why:why||'—'};
+}
+
+function pickVariant(d){
+  const a = ageY(), w = weightKg(), o = state.opts;
+  const byOpt = d.variants.find(v => v.opt && o[v.opt.id]===v.opt.key);
+  if(byOpt) return byOpt;
+  return d.variants.find(v => !v.opt && (!v.cond || v.cond(a))) || d.variants[0];
+}
+
+/* ================= 加量阶梯 ================= */
+function buildSchedule(v, w){
+  const start = toDose(v.start, w);
+  const maint = toDose(v.maint, w);
+  const maxD = maxDailyOf(v, w).value;
+  const target = Math.min(maint.lo, maxD);
+  const rows = [];
+
+  rows.push({stage:'起始量', cls:'start', period:'首段', dose:start.lo});
+
+  let step;
+  if(v.incr) step = v.incr.basis==='kg' ? v.incr.lo*w : v.incr.lo;
+  else step = Math.max((target - start.lo)/3, 0.01);
+
+  if(start.lo >= target - 1e-6){
+    return {rows:rows, start:start, maint:maint, maxD:maxD, flat:true};
+  }
+
+  let cur = start.lo, guard = 0;
+  while(cur < target - 1e-6 && guard < 12){
+    let next = Math.min(cur + step, target, maxD);
+    if(next <= cur + 1e-6) break;
+    cur = next; guard++;
+    rows.push({stage:'第 '+guard+' 次加量', cls:'', period:v.interval, dose:cur});
+  }
+  return {rows:rows, start:start, maint:maint, maxD:maxD, flat:false};
+}
+
+/* ================= 渲染：发作类型 ================= */
+function renderChips(){
+  const box = $('#seizChips');
+  box.innerHTML = SEIZURES.map(s =>
+    `<button class="chip ${state.seizure===s.key?'on':''}" data-k="${s.key}"><span>${s.name}</span></button>`
+  ).join('');
+  box.querySelectorAll('.chip').forEach(b=>{
+    b.onclick = ()=>{ state.seizure = b.dataset.k; renderChips(); renderRec(); };
+  });
+}
+
+function drugBtn(name){
+  const id = NAME2ID[name];
+  const sel = id && state.drug===id ? 'on' : '';
+  const nodos = id ? '' : 'nodos';
+  return `<button class="dbtn ${sel} ${nodos}" data-name="${name}" data-id="${id||''}"><span>${name}</span></button>`;
+}
+
+function renderRec(){
+  const s = SEIZURES.find(x=>x.key===state.seizure);
+  const group = (cls,title,arr)=>{
+    const body = arr && arr.length ? arr.map(drugBtn).join('') : '<span class="empty">—</span>';
+    return `<div class="rgroup ${cls}"><h4><i class="dot"></i><span>${title}</span></h4><div class="list">${body}</div></div>`;
+  };
+  $('#rec').innerHTML =
+    group('g-first','一线药物', s.first) +
+    group('g-add','添加药物', s.add) +
+    group('g-cons','可以考虑的药物', s.cons) +
+    group('g-worse','可能加重发作的药物', s.worse);
+
+  $('#rec').querySelectorAll('.dbtn').forEach(b=>{
+    b.onclick = ()=> selectDrug(b.dataset.id, b.dataset.name);
+  });
+}
+
+/* ================= 渲染：药物方案 ================= */
+function selectDrug(id, name){
+  state.opts = {};
+  if(!id){ state.drug = null; renderRefNotice(name); return; }
+  state.drug = id;
+  renderRec();
+  renderDrug();
+  $('#resultCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function renderRefNotice(name){
+  $('#resultCard').hidden = false;
+  $('#result').innerHTML = `
+    <div class="warn"><span><b>${name.replace('*','')}</b> 未收录于本剂量表。</span></div>
+    <div class="notice" style="margin-top:12px;">
+      ${name.includes('*') ? '该药标注“*”为目前国内市场尚无的抗癫痫药，本表未给出起始量、维持量与最大剂量。' : '该药在选药原则表中出现，但表 9-17 未列出儿童剂量参数。'}
+      可参考药品说明书或专科用药指南确定剂量，并用本页左上角表 9-17 速查表对照同类药物。
+    </div>`;
+  renderDrug = renderDrug; // no-op
+  window.__refNotice = true;
+}
+
+function renderDrug(){
+  if(!state.drug) { $('#resultCard').hidden = true; return; }
+  const d = DRUGS[state.drug];
+  if(!d) return;
+  const w = weightKg(), a = ageY();
+  if(!isFinite(w)){
+    $('#resultCard').hidden = false;
+    $('#result').innerHTML = `<div class="notice">请先填写有效体重，才能进行 mg/(kg·d) 换算。</div>`;
+    return;
+  }
+
+  // 选项默认值
+  if(d.options){
+    d.options.forEach(op=>{ if(!state.opts[op.id]) state.opts[op.id] = op.choices[0].key; });
+  }
+  const v = pickVariant(d);
+  const sch = buildSchedule(v, w);
+  const freqLo = v.freq[0], freqHi = v.freq[1];
+  const maxInfo = maxDailyOf(v, w);
+
+  const startLo = sch.start.lo, startHi = sch.start.hi;
+  const maintLo = sch.maint.lo, maintHi = sch.maint.hi;
+  const perStart = startLo / freqLo;
+  const perMaintLo = maintLo / freqLo, perMaintHi = maintHi / freqLo;
+
+  const s = SEIZURES.find(x=>x.key===state.seizure);
+  const worsenHit = s && s.worse.some(n=>NAME2ID[n]===state.drug);
+  const inFirst = s && s.first.some(n=>NAME2ID[n]===state.drug);
+  const inAdd = s && s.add.some(n=>NAME2ID[n]===state.drug);
+
+  const warnHTML = worsenHit ? `
+    <div class="warn" style="margin-bottom:16px;">
+      <span><b>注意：</b>该药在「${s.name}」中被列为<b>可能加重发作</b>的药物，一般应避免使用；如已使用，减量或换药需在医师指导下缓慢进行。</span>
+    </div>` : '';
+
+  const optHTML = d.options ? d.options.map(op=>`
+    <div style="margin-bottom:14px;">
+      <div class="lb">${op.label}</div>
+      <div class="seg">
+        ${op.choices.map(c=>`<button data-op="${op.id}" data-key="${c.key}" class="${state.opts[op.id]===c.key?'on':''}"><span>${c.label}</span></button>`).join('')}
+      </div>
+    </div>`).join('') : '';
+
+  const schRows = sch.rows.map(r=>`
+    <tr>
+      <td><span class="stage ${r.cls}">${r.stage}</span></td>
+      <td>${r.period}</td>
+      <td class="num">${fmt(r.dose)} mg/d</td>
+      <td class="num">${fmt(r.dose/freqLo)} mg × ${freqLo} 次</td>
+    </tr>`).join('');
+
+  const maintRow = `
+    <tr>
+      <td><span class="stage max">维持量</span></td>
+      <td>达标后长期维持</td>
+      <td class="num">${rng(maintLo, maintHi)} mg/d</td>
+      <td class="num">${fmt(perMaintLo)}${perMaintHi!==perMaintLo?'~'+fmt(perMaintHi):''} mg × ${freqLo} 次</td>
+    </tr>`;
+
+  const maxNote = isFinite(maxInfo.value)
+    ? `${fmt(maxInfo.value)} mg/d <em>按体重 ${fmt(w)} kg</em>`
+    : '本表未限定';
+
+  const flatNote = sch.flat ? `
+    <div class="notice" style="margin-top:10px;">本例起始量已达到或高于维持量下限，可直接以起始量评估疗效：耐受良好而发作未控制时小幅上调，出现不良反应则下调。</div>` : '';
+
+  const titerNote = !v.incr ? `
+    <div class="notice" style="margin-top:10px;">本表对该药仅注明“逐渐增加”，上面阶梯为按起始量到维持量的<b>等分推算</b>，仅示意递增节奏；实际建议每 3~7 天小幅加量一次，避免一次跨越过大。</div>` : '';
+
+  const adjust = [
+    `<b>起始：</b>从 ${fmt(startLo)}${startHi!==startLo?'~'+fmt(startHi):''} mg/d（每次约 ${fmt(perStart)} mg，每日 ${freqLo}${freqHi!==freqLo?'~'+freqHi:''} 次）开始，观察 3~7 天有无皮疹、嗜睡、胃肠道反应。`,
+    `<b>加量：</b>无不良反应而发作未控制时，按上表节奏（${v.interval}）递增一次，每次加量后观察一个间隔周期再决定下一步。`,
+    `<b>达标后：</b>达到维持量后观察 2~4 周评估疗效；仍控制不佳可在最大剂量（${isFinite(maxInfo.value)?fmt(maxInfo.value)+' mg/d':'表内未限定'}）内继续上调，有条件者监测血药浓度${d.conc!=='—'?'（目标 '+d.conc+'）':''}。`,
+    `<b>维持：</b>发作控制后以最低有效剂量长期维持，定期复评发作日记、体重与不良反应。`,
+    `<b>减停：</b>无发作 2~3 年（依病因与综合征而定）后可缓慢减停，每 2~4 周减总量的 1/4；苯二氮䓬类与苯巴比妥需更慢，突然停药可诱发癫痫持续状态。`,
+    `<b>不良反应：</b>退回上一阶梯剂量并观察；出现皮疹（尤其拉莫三嗪）、肝功能损害、严重血象异常应<b>立即停药并就诊</b>。`
+  ].map(t=>`<li>${t}</li>`).join('');
+
+  $('#resultCard').hidden = false;
+  $('#result').innerHTML = `
+    ${warnHTML}
+    <div class="res-hd">
+      <div>
+        <div class="pill">已选方案${inFirst?' · 一线':(inAdd?' · 添加':'')}</div>
+        <h2>${d.name} <small>${d.en} · ${v.label}</small></h2>
+      </div>
+      <div class="freq-badge"><b>${freqLo}${freqHi!==freqLo?'~'+freqHi:''}</b><i>次 / 日</i></div>
+    </div>
+
+    ${optHTML}
+
+    <div class="metrics">
+      <div class="metric hi">
+        <div class="k">起始日剂量</div>
+        <div class="v">${rng(startLo,startHi)}<em>mg/d</em></div>
+        <div class="s">每次 ${fmt(perStart)} mg</div>
+      </div>
+      <div class="metric">
+        <div class="k">维持日剂量</div>
+        <div class="v">${rng(maintLo,maintHi)}<em>mg/d</em></div>
+        <div class="s">每次 ${fmt(perMaintLo)}${perMaintHi!==perMaintLo?'~'+fmt(perMaintHi):''} mg</div>
+      </div>
+      <div class="metric">
+        <div class="k">最大日剂量</div>
+        <div class="v">${isFinite(maxInfo.value)?fmt(maxInfo.value):'—'}<em>mg/d</em></div>
+        <div class="s">${isFinite(maxInfo.value)?maxInfo.why:'表内未限定'}</div>
+      </div>
+      <div class="metric">
+        <div class="k">有效血药浓度</div>
+        <div class="v" style="font-size:15px;">${d.conc}</div>
+        <div class="s">${d.conc==='—'?'本表未给出':'谷浓度参考'}</div>
+      </div>
+    </div>
+
+    <h3 class="sec">加量阶梯（按 ${fmt(w)} kg 计算）</h3>
+    <table>
+      <thead><tr><th>阶段</th><th>间隔</th><th>日总量</th><th>分次用法</th></tr></thead>
+      <tbody>${schRows}${maintRow}</tbody>
+    </table>
+    ${flatNote}${titerNote}
+
+    <h3 class="sec">如何调整用药</h3>
+    <ul class="rule">${adjust}</ul>
+
+    <h3 class="sec">用药提示</h3>
+    <div class="tipbox"><ul class="rule">${d.tips.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+    <p style="font-size:12px;color:var(--muted);margin:14px 0 0;">以上数值由体重 × 表 9-17 剂量区间换算，保留小数仅为计算精度，实际处方请按可分割的最小规格取整。</p>
+  `;
+
+  $('#result').querySelectorAll('[data-op]').forEach(b=>{
+    b.onclick = ()=>{ state.opts[b.dataset.op] = b.dataset.key; renderDrug(); };
+  });
+}
+
+/* ================= 初始化 ================= */
+function init(){
+  // 年龄单位
+  $('#ageUnit').querySelectorAll('button').forEach(b=>{
+    b.onclick = ()=>{
+      state.unit = b.dataset.u;
+      $('#ageUnit').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
+      renderDrug();
+    };
+  });
+  $('#age').addEventListener('input', e=>{ state.age = e.target.value; renderDrug(); });
+  $('#weight').addEventListener('input', e=>{ state.weight = e.target.value; renderDrug(); });
+
+  // 药物下拉
+  const sel = $('#drugSel');
+  sel.innerHTML = '<option value="">— 选择药物 —</option>' +
+    Object.keys(DRUGS).map(k=>`<option value="${k}">${DRUGS[k].name}</option>`).join('');
+  sel.onchange = ()=>{
+    if(!sel.value){ return; }
+    state.drug = sel.value; state.opts = {};
+    renderRec(); renderDrug();
+    $('#resultCard').scrollIntoView({behavior:'smooth', block:'start'});
+  };
+
+  renderChips();
+  renderRec();
+}
+init();
+</script>
+</body>
+</html>
